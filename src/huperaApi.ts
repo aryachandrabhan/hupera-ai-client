@@ -28,7 +28,10 @@ async function request<T extends ApiResponse>(
   const response = await fetch(url, { ...options, headers });
   const data = await response.json().catch(() => ({})) as T;
 
-  if (response.status === 401 && authenticated) {
+  // Only the workspace bridge validates the core Hupera mobile session.
+  // Other authenticated endpoints may have narrower membership/feature gates;
+  // their 401 responses must not erase the device's valid mobile session.
+  if (response.status === 401 && authenticated && url.includes('/api/upriai-bridge')) {
     await clearToken();
   }
 
