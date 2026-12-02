@@ -1365,8 +1365,7 @@ function App() {
     return mode === 'patient' ? <PatientPortal onLogout={() => window.dispatchEvent(new Event('hupera-logout'))} /> : <WorkspaceApp />;
   }
 
-  if (checking) {
-    return (
+  return (
     <main className="health-auth-shell"><div className="health-auth-glow glow-a"/><div className="health-auth-glow glow-b"/>
       <header className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Care<span>Sphere</span></b><small>HEALTHCARE, CONNECTED</small></span></header>
       <section className="health-auth-layout"><div className="health-auth-story"><span className="health-eyebrow">A BETTER WAY TO ACCESS CARE</span><h1>Healthcare that<br/><em>moves with you.</em></h1><p>One connected destination for hospitals, dental clinics, doctors and the people who need them.</p><div className="health-feature-list"><div><span><ShieldCheck size={18}/></span><b>Trusted provider discovery</b></div><div><span><CalendarCheck size={18}/></span><b>Simpler appointment journeys</b></div><div><span><Users size={18}/></span><b>One platform, two experiences</b></div></div><div className="health-auth-caption">CARE, CONNECTED. BUILT AROUND YOU.</div></div>
