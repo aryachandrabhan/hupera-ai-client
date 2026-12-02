@@ -7,7 +7,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Badge } from '@capawesome/capacitor-badge';
 import { Browser } from '@capacitor/browser';
-import { clearToken, getToken, exchangeMobileCode, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, getPatientToken, clearPatientToken, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
+import { clearToken, getToken, exchangeMobileCode, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, getPatientToken, clearPatientToken, logoutPatient, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
 import {
   Activity, ArrowUpRight, Bell, Bot, CalendarCheck, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, CreditCard,
@@ -1458,7 +1458,7 @@ function App() {
     };
 
     const logout = async () => {
-      await Promise.all([clearToken(),clearPatientToken()]);
+      await Promise.all([clearToken(),logoutPatient()]);
       try {
         localStorage.removeItem('hupera_mobile_access_token');
         localStorage.removeItem('hupera_access_token');
