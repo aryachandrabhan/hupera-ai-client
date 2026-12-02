@@ -98,6 +98,20 @@ export async function verifyOtp(
   return result;
 }
 
+export async function sendAdminSignupCode(email:string) {
+  return request<{success:boolean;challengeId:string;email:string}>(`${API_BASE}/hupera-mobile-auth`,{
+    method:'POST',body:JSON.stringify({action:'signup_send',email:email.trim().toLowerCase()})
+  });
+}
+export async function completeAdminSignup(input:{email:string;challengeId:string;otp:string;ownerName:string;businessName:string;industry:string;businessPhone:string;website?:string;description?:string}) {
+  const result=await request<{success:boolean;accessToken:string;organization:any;error?:string}>(`${API_BASE}/hupera-mobile-auth`,{
+    method:'POST',body:JSON.stringify({action:'signup_verify',email:input.email.trim().toLowerCase(),challengeId:input.challengeId,otp:input.otp,owner_name:input.ownerName,business_name:input.businessName,industry:input.industry,business_phone:input.businessPhone,website:input.website||'',description:input.description||''})
+  });
+  if(!result.accessToken)throw new Error('Provider registration did not return a secure session.');
+  memoryAdminToken=result.accessToken;
+  return result;
+}
+
 export async function getHuperaResource<T extends ApiResponse>(
   resource: string,
   params: Record<string, string> = {}
