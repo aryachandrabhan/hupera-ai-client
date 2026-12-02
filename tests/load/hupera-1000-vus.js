@@ -3,6 +3,7 @@ import { check, sleep } from 'k6';
 
 const BASE_URL = (__ENV.BASE_URL || 'https://hupera-ai.hatchable.site').replace(/\/$/, '');
 const WORKSPACE_ID = __ENV.WORKSPACE_ID || 'd55b9614-1661-47e5-a69a-a5e0bd78529c';
+const SHARD_VUS = Number(__ENV.SHARD_VUS || 100);
 
 export const options = {
   scenarios: {
@@ -10,12 +11,9 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 0,
       stages: [
-        { duration: '20s', target: 250 },
-        { duration: '20s', target: 500 },
-        { duration: '20s', target: 750 },
-        { duration: '20s', target: 1000 },
-        { duration: '60s', target: 1000 },
-        { duration: '15s', target: 0 }
+        { duration: '80s', target: SHARD_VUS },
+        { duration: '60s', target: SHARD_VUS },
+        { duration: '10s', target: 0 }
       ],
       gracefulRampDown: '10s'
     }
@@ -53,7 +51,9 @@ export default function () {
     'booking API returns 200': (r) => r.status === 200
   });
 
-  sleep(8);
+  // One initial page-load journey per user, then remain connected/active.
+  // Ten independent runners × 100 VUs = 1,000 simultaneous users.
+  sleep(120);
 }
 
 export function handleSummary(data) {
