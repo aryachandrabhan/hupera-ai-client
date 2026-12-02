@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - healthcare-platform-foundation
 
 permissions:
   contents: read
