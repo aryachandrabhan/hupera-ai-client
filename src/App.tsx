@@ -1244,7 +1244,7 @@ function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:(
   const todayLocal=(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');})();
   const formatDate=(value:any)=>value?new Date(value).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
   const openConversation=(booking:any)=>{
-    const existing=conversations.find((item:any)=>item.organization_id===booking.organization_id);
+    const existing=conversations.find((item:any)=>item.organization_id===booking.organization_id&&item.channel==='patient_portal');
     setActiveConversationId(existing?.conversation_id||'');
     setActiveBookingId(booking.id);setSection('Messages');
   };
