@@ -1542,7 +1542,7 @@ function App() {
         setAdminChallengeId(result.challengeId);setSignupStep('otp');
         setError('Verification code sent. Enter it to create your provider workspace.');
       }else{
-        const result=await completeAdminSignup({email:adminEmail,challengeId:adminChallengeId,otp:adminOtp,ownerName:signupOwnerName,businessName:signupBusinessName,industry:signupIndustry,businessPhone:signupPhone,website:signupWebsite,description:signupDescription});
+        await completeAdminSignup({email:adminEmail,challengeId:adminChallengeId,otp:adminOtp,ownerName:signupOwnerName,businessName:signupBusinessName,industry:signupIndustry,businessPhone:signupPhone,website:signupWebsite,description:signupDescription});
         setAuthenticated(true);setAdminOtp('');setError('');
       }
     }catch(err){setError(err instanceof Error?err.message:'Provider registration failed. Please try again.');}
