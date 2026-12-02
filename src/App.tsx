@@ -1361,6 +1361,8 @@ function App() {
     }
   };
 
+  if (checking) return <main className="health-auth-shell"><div className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Hupera <span>Care</span></b><small>SECURE HEALTHCARE ACCESS</small></span></div><div className="health-auth-layout"><div className="health-auth-card"><span className="health-eyebrow">SECURE SESSION</span><h2>Preparing your experience</h2><p className="health-auth-sub">Checking your secure sign-in and loading your account.</p><div className="health-loading-track"><span/></div></div></div></main>;
+
   if (authenticated) {
     return mode === 'patient' ? <PatientPortal onLogout={() => window.dispatchEvent(new Event('hupera-logout'))} /> : <WorkspaceApp />;
   }
