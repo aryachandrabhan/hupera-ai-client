@@ -2,9 +2,13 @@ name: Build Hupera Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
+      - healthcare-platform-foundation
 
 permissions:
   contents: read

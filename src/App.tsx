@@ -7,7 +7,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Badge } from '@capawesome/capacitor-badge';
 import { Browser } from '@capacitor/browser';
-import { clearToken, getToken, exchangeMobileCode, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder } from './huperaApi';
+import { clearToken, getToken, sendOtp, verifyOtp, sendAdminSignupCode, completeAdminSignup, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, logoutPatient, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
 import {
   Activity, ArrowUpRight, Bell, Bot, CalendarCheck, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, CreditCard,
@@ -430,7 +430,7 @@ function WorkspaceApp() {
             const response=await fetch('https://hupera-ai.hatchable.site/api/mobile-push-token',{
               method:'POST',
               headers:{'Content-Type':'application/json',Authorization:'Bearer '+currentSession},
-              body:JSON.stringify({token:tokenInfo.value,deviceName:'Hupera Android'})
+              body:JSON.stringify({token:tokenInfo.value,platform:Capacitor.getPlatform()==='ios'?'ios':'android',deviceName:Capacitor.getPlatform()==='ios'?'Hupera iOS':'Hupera Android'})
             });
             const result=await response.json().catch(()=>({}));
             if(!response.ok||result?.success!==true){
@@ -1046,7 +1046,7 @@ function Reports({period,setPeriod,reports,onNotify}:{period:string;setPeriod:(s
 }
 
 function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settingsData,saving,onSave,alertsEnabled,pushPermission,pushError,nativePlatform,paymentData,onRefreshPayment,notify}:{employees:any[];section:string;setSection:(s:string)=>void;onLogout:()=>void;theme:'light'|'dark';toggleTheme:()=>void;enableAlerts:()=>void;settingsData:any;saving:boolean;onSave:(organization:any,preferences:any)=>void;alertsEnabled:boolean;pushPermission:string;pushError:string;nativePlatform:boolean;paymentData:any;onRefreshPayment:(orderId?:string)=>Promise<any>;notify:(message:string)=>void}) {
-  const items=[['Business profile','Business details'],['WhatsApp integration','Connected channel status'],['AI Workforce','Configured AI employees'],['Appointment Payment Setup & Deposit Rules','UPI, QR and appointment deposits'],['Payments','Cashfree subscription gateway'],['Team & permissions','Workspace access'],['Notifications','Device alerts and preferences'],['Google Calendar','Calendar connection status']];
+  const items=[['Business profile','Business details'],['WhatsApp integration','Connected channel status'],['AI Workforce','Configured AI employees'],['Appointment Payment Setup & Deposit Rules','UPI, QR and appointment deposits'],['Payments','Cashfree subscription gateway'],['Team & permissions','Workspace access'],['Notifications','Device alerts and preferences'],['Google Calendar','Calendar connection status'],['Patient discovery','Publish your hospital listing']];
   const org=settingsData?.organization||{},prefs=settingsData?.preferences||{},integrations=settingsData?.integrations||{};
   const [draft,setDraft]=useState<any>({});
   const [preferences,setPreferences]=useState<any>({});
@@ -1062,8 +1062,23 @@ function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settin
   const [clearAppointmentQr,setClearAppointmentQr]=useState(false);
   const [gatewayDraft,setGatewayDraft]=useState<any>({provider:'cashfree',environment:'sandbox',client_id:'',client_secret:'',webhook_secret:'',merchant_reference:''});
   const [gatewayBusy,setGatewayBusy]=useState(false);
+  const [directoryEnabled,setDirectoryEnabled]=useState(false);
+  const [directoryBusy,setDirectoryBusy]=useState(false);
+  const [directoryError,setDirectoryError]=useState('');
+  const [teamData,setTeamData]=useState<any>({members:[],can_manage:false});
+  const [teamEmail,setTeamEmail]=useState('');
+  const [teamRole,setTeamRole]=useState('member');
+  const [teamBusy,setTeamBusy]=useState(false);
+  const [teamError,setTeamError]=useState('');
   useEffect(()=>{setDraft({name:org.name||'',industry:org.industry||'',country:org.country||'',timezone:org.timezone||'Asia/Kolkata',currency:org.currency||'INR',website:org.website||'',description:org.description||'',notification_email:org.notification_email||'',business_phone:org.business_phone||''});setPreferences({...prefs});},[settingsData]);
   const status=(value:any)=>value?.status||'Not connected';
+  useEffect(()=>{if(section!=='Patient discovery')return;let active=true;setDirectoryError('');getHuperaResource<any>('patient_directory').then(result=>{if(active)setDirectoryEnabled(!!result.enabled);}).catch(error=>{if(active)setDirectoryError(error instanceof Error?error.message:'Could not load directory settings.');});return()=>{active=false;};},[section]);
+  const saveDirectory=async()=>{setDirectoryBusy(true);setDirectoryError('');try{const result=await postHuperaAction<any>('patient_directory_save',{enabled:directoryEnabled});setDirectoryEnabled(!!result.enabled);notify(result.enabled?'Your provider listing is now visible in Hupera Care.':'Your provider listing is hidden from patient discovery.');}catch(error){setDirectoryError(error instanceof Error?error.message:'Could not update provider visibility.');}finally{setDirectoryBusy(false);}};
+  const refreshTeam=async()=>{setTeamError('');try{const result=await getHuperaResource<any>('team');setTeamData(result);}catch(error){setTeamError(error instanceof Error?error.message:'Could not load workspace team.');}};
+  useEffect(()=>{if(section==='Team & permissions')void refreshTeam();},[section]);
+  const addTeamMember=async()=>{setTeamBusy(true);setTeamError('');try{await postHuperaAction<any>('team_member_add',{email:teamEmail,role:teamRole});setTeamEmail('');notify('Team member added to this workspace.');await refreshTeam();}catch(error){setTeamError(error instanceof Error?error.message:'Could not add this team member.');}finally{setTeamBusy(false);}};
+  const changeTeamRole=async(member:any,role:string)=>{setTeamBusy(true);setTeamError('');try{await postHuperaAction<any>('team_member_role',{member_user_id:member.user_id,role});notify('Team role updated.');await refreshTeam();}catch(error){setTeamError(error instanceof Error?error.message:'Could not update team role.');}finally{setTeamBusy(false);}};
+  const removeTeamMember=async(member:any)=>{if(!window.confirm('Remove '+(member.name||member.email)+' from this workspace?'))return;setTeamBusy(true);setTeamError('');try{await postHuperaAction<any>('team_member_remove',{member_user_id:member.user_id});notify('Team member removed.');await refreshTeam();}catch(error){setTeamError(error instanceof Error?error.message:'Could not remove team member.');}finally{setTeamBusy(false);}};
   useEffect(()=>{if(section!=='Appointment Payment Setup & Deposit Rules')return;let active=true;setAppointmentPaymentError('');const refreshAppointmentPayment=()=>{Promise.all([getHuperaResource<any>('clinic-payments'),getHuperaResource<any>('clinic-deposit-settings')]).then(([payments,deposits])=>{if(!active)return;setAppointmentPayment({...payments,qr_url:payments.qr_url?'https://hupera-ai.hatchable.site'+payments.qr_url:null});setGatewayDraft((old:any)=>({...old,provider:payments.automation_provider||'cashfree',environment:payments.automation_environment||'sandbox',merchant_reference:payments.automation_merchant_ref||'',client_id:'',client_secret:'',webhook_secret:''}));setDepositRules({deposit_enabled:!!deposits.deposit_enabled,deposit_mode:deposits.deposit_mode||'fixed',deposit_value:Number(deposits.deposit_value||0),gateway_ready:!!deposits.gateway_ready,manual_ready:!!deposits.manual_ready,gateway_status:deposits.gateway_status||'not_connected'});}).catch(error=>{if(active)setAppointmentPaymentError(error instanceof Error?error.message:'Could not load appointment payment settings.');});};window.addEventListener('hupera:payment-settings-updated',refreshAppointmentPayment);refreshAppointmentPayment();return()=>{active=false;window.removeEventListener('hupera:payment-settings-updated',refreshAppointmentPayment);};},[section]);
   const saveAppointmentPayment=async()=>{setAppointmentPaymentBusy(true);setAppointmentPaymentError('');try{let qrData:string|undefined,mime:string|undefined;if(appointmentQrFile){if(appointmentQrFile.size>1024*1024)throw new Error('Choose a PNG/JPG QR image smaller than 1 MB.');if(!['image/png','image/jpeg'].includes(appointmentQrFile.type))throw new Error('QR image must be PNG or JPG.');mime=appointmentQrFile.type;qrData=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read the QR image.'));reader.readAsDataURL(appointmentQrFile);});}const saved=await postHuperaAction<any>('clinic_payments_save',{upi_id:String(appointmentPayment?.upi_id||'').trim(),payment_mode:String(appointmentPayment?.payment_mode||'manual'),qr_data:qrData,qr_mime_type:mime,clear_qr:clearAppointmentQr});setAppointmentPayment({...saved,qr_url:saved.qr_url?'https://hupera-ai.hatchable.site'+saved.qr_url:null});setAppointmentQrFile(null);setClearAppointmentQr(false);notify('Appointment payment details synced with website and WhatsApp.');}catch(error){setAppointmentPaymentError(error instanceof Error?error.message:'Could not save appointment payment details.');}finally{setAppointmentPaymentBusy(false);}};
   const saveAppointmentGateway=async()=>{setGatewayBusy(true);setAppointmentPaymentError('');try{const saved=await postHuperaAction<any>('clinic_payment_connection_save',gatewayDraft);setAppointmentPayment((old:any)=>({...old,automation_provider:saved.provider,automation_environment:saved.environment,automation_status:saved.status,automation_merchant_ref:saved.merchant_reference,payment_mode:'automation',credentials_saved:saved.credentials_saved,webhook_url:saved.webhook_url}));setGatewayDraft((old:any)=>({...old,client_id:'',client_secret:'',webhook_secret:''}));notify(saved.message||'Gateway credentials validated and encrypted.');}catch(error){setAppointmentPaymentError(error instanceof Error?error.message:'Could not connect the appointment payment gateway.');}finally{setGatewayBusy(false);}};
@@ -1103,6 +1118,7 @@ function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settin
           {([['name','Business name'],['industry','Industry'],['country','Country'],['timezone','Timezone'],['currency','Currency'],['website','Website'],['description','Business description'],['notification_email','Notification email'],['business_phone','Business phone']] as const).map(([key,label])=><label key={key}>{label}<input value={draft[key]||''} onChange={e=>setDraft((old:any)=>({...old,[key]:e.target.value}))}/></label>)}
           <button className="primary-button" disabled={saving||!settingsData} onClick={()=>onSave(draft,preferences)}>{saving?'Saving…':'Save business profile'}</button>
         </>}
+        {section==='Patient discovery'&&<div className="patient-directory-settings"><p>Choose whether patients can discover your hospital or clinic in the Hupera Care app. Only your public business name, description, location, departments, specialists and booking availability are listed.</p><div className="summary-line"><div><small>Patient directory visibility</small><b>{directoryEnabled?'Published':'Hidden'}</b></div><input aria-label="Publish hospital in patient directory" type="checkbox" checked={directoryEnabled} onChange={e=>setDirectoryEnabled(e.target.checked)}/></div><div className="appointment-gateway-status"><b>Privacy and booking controls</b><span>Your private inbox, patient records, staff accounts and payment credentials are never shown in the public directory.</span><small>Patients can only book from active departments and specialist schedules already configured in your workspace.</small></div>{directoryError&&<div className="cashfree-error" role="alert">{directoryError}</div>}<button type="button" className="primary-button" disabled={directoryBusy} onClick={()=>void saveDirectory()}>{directoryBusy?'Saving…':'Save directory visibility'}</button></div>}
         {section==='WhatsApp integration'&&<><p>WhatsApp credentials remain protected on the server. This view shows the live connection without exposing access tokens.</p><div className="integration-state"><MessageCircle/><div><b>{status(integrations.whatsapp)}</b><small>{integrations.whatsapp?.verified_name||integrations.whatsapp?.display_phone_number||'No connected WhatsApp sender is available.'}</small></div></div><div className="summary-line"><div><small>Last updated</small><b>{integrations.whatsapp?.updated_at?new Date(integrations.whatsapp.updated_at).toLocaleString('en-IN'):'—'}</b></div></div></>}
         {section==='AI Workforce'&&<><p>Manage AI employees enabled for this workspace. Status is synced from your organisation.</p>{employees.length?employees.map((employee:any)=><div className="integration-state" key={employee.id}><Bot/><div><b>{employee.name||employee.employee_type||'AI employee'}</b><small>{employee.description||employee.employee_type||'Workspace AI employee'} · {employee.status||'Status unavailable'}</small></div></div>):<div className="empty-block">No AI employees are configured for this workspace yet.</div>}<div className="summary-line"><div><small>AI approval required</small><b>{preferences.ai_approval_required===false?'No':'Yes'}</b></div><input aria-label="AI approval required" type="checkbox" checked={preferences.ai_approval_required!==false} onChange={e=>setPreferences((old:any)=>({...old,ai_approval_required:e.target.checked}))}/></div><button className="primary-button" disabled={saving} onClick={()=>onSave({},preferences)}>Save AI preferences</button></>}
         {section==='Payments'&&<div className="cashfree-payment-panel">
@@ -1152,7 +1168,7 @@ function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settin
           <div className="appointment-gateway-status"><b>Automatic gateway status</b><span>Provider: {appointmentPayment?.automation_provider||'Cashfree'} · {appointmentPayment?.automation_environment||'sandbox'} · {appointmentPayment?.automation_status||depositRules.gateway_status||'not connected'}</span><small>Automatic appointment-payment confirmation is enabled only after the merchant is connected in production and the signed webhook is verified.</small></div>
           {appointmentPaymentError&&<div className="cashfree-error" role="alert">{appointmentPaymentError}</div>}
         </div>}
-        {section==='Team & permissions'&&<><p>Current role for this authenticated workspace.</p><div className="summary-line"><div><small>Workspace role</small><b>{org.role||'Workspace member'}</b></div></div><div className="summary-line"><div><small>Business workspace</small><b>{org.name||'—'}</b></div></div><p>Team invitations and role changes require the organisation's team-management permission API, which is not exposed to this mobile session yet.</p></>}
+        {section==='Team & permissions'&&<div className="team-management-panel"><p>Manage existing Hupera accounts in this workspace. New team members must create a Hupera account first; their access is limited to this business workspace.</p><div className="summary-line"><div><small>Your workspace role</small><b>{teamData.role||org.role||'Workspace member'}</b></div><div><small>Business workspace</small><b>{org.name||'—'}</b></div></div><div className="team-member-list">{(teamData.members||[]).map((member:any)=><div className="team-member-row" key={member.user_id}><span className="team-member-avatar">{String(member.name||member.email||'U').trim().charAt(0).toUpperCase()}</span><span className="team-member-identity"><b>{member.name||'Workspace member'}</b><small>{member.email||member.user_id}</small></span>{member.role==='owner'?<span className="team-role-owner">Owner</span>:<><select aria-label={'Role for '+(member.email||member.name)} value={member.role||'member'} disabled={!teamData.can_manage||teamBusy} onChange={e=>void changeTeamRole(member,e.target.value)}><option value="admin">Admin</option><option value="member">Member</option></select><button className="team-remove-button" disabled={!teamData.can_manage||teamBusy} onClick={()=>void removeTeamMember(member)}>Remove</button></>}</div>)}</div>{teamData.can_manage&&<div className="team-add-form"><h4>Add a team member</h4><label>Existing Hupera account email<input type="email" value={teamEmail} onChange={e=>setTeamEmail(e.target.value)} placeholder="teammate@company.com"/></label><label>Workspace role<select value={teamRole} onChange={e=>setTeamRole(e.target.value)}><option value="member">Member</option><option value="admin">Admin</option></select></label><button type="button" className="primary-button" disabled={teamBusy||!teamEmail.trim()} onClick={()=>void addTeamMember()}>{teamBusy?'Saving…':'Add team member'}</button></div>}{teamError&&<div className="cashfree-error" role="alert">{teamError}</div>}</div>}
         {section==='Notifications'&&<><p>Enable native Firebase push alerts on this Android device. Notifications are delivered to the app, not through browser alerts.</p><button className="primary-button" onClick={()=>void enableAlerts()}><Bell size={15}/> {alertsEnabled?'Re-register this device':'Enable device alerts'}</button><div className="summary-line"><div><small>Device permission</small><b>{nativePlatform?(pushPermission==='registered'?'Allowed · device registered':pushPermission==='granted'?'Allowed · registering':pushPermission==='denied'?'Blocked in Android settings':pushPermission==='registration_failed'?'Registration failed':pushPermission):typeof Notification!=='undefined'?Notification.permission:'Not supported'}</b>{!!pushError&&<small style={{color:'#dc2626',display:'block',marginTop:6,overflowWrap:'anywhere'}}>Details: {pushError}</small>}</div></div><div className="summary-line"><div><small>Email notifications</small><b>{preferences.email_notifications===false?'Off':'On'}</b></div><input type="checkbox" checked={preferences.email_notifications!==false} onChange={e=>setPreferences((old:any)=>({...old,email_notifications:e.target.checked}))}/></div><div className="summary-line"><div><small>Task alerts</small><b>{preferences.task_alerts===false?'Off':'On'}</b></div><input type="checkbox" checked={preferences.task_alerts!==false} onChange={e=>setPreferences((old:any)=>({...old,task_alerts:e.target.checked}))}/></div><button className="primary-button" disabled={saving} onClick={()=>onSave({},preferences)}>Save notification preferences</button></>}
         {section==='Google Calendar'&&<><p>Calendar integration status for this workspace.</p><div className="integration-state"><CalendarCheck/><div><b>{integrations.calendar?.connected_email?'Connected':'Not connected'}</b><small>{integrations.calendar?.connected_email||'No Google Calendar account is connected.'}</small></div></div></>}
         <div style={{marginTop:28,paddingTop:20,borderTop:'1px solid var(--settings-divider, #e5eaf1)'}}><h3 style={{marginTop:0}}>Account</h3><p>Sign out and clear the Hupera mobile session.</p><button className="danger-button" onClick={onLogout}><LogOut size={16}/> Logout</button></div>
@@ -1161,14 +1177,177 @@ function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settin
   </section>;
 }
 
+function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:()=>void}) {
+  const [section,setSection]=useState<'Overview'|'Discover care'|'Appointments'|'Messages'|'Payments'|'Notifications'|'Profile'>('Overview');
+  const [patient,setPatient]=useState<any>(initialPatient||{});
+  const [portal,setPortal]=useState<any>({appointments:[],payments:[],conversations:[],messages:[],notifications:[]});
+  const [portalLoading,setPortalLoading]=useState(true);
+  const [portalError,setPortalError]=useState('');
+  const [providers,setProviders]=useState<any[]>([]);
+  const [directoryLoading,setDirectoryLoading]=useState(false);
+  const [search,setSearch]=useState('');
+  const [category,setCategory]=useState('All');
+  const [notice,setNotice]=useState('');
+  const [mobileMenu,setMobileMenu]=useState(false);
+  const [selectedProvider,setSelectedProvider]=useState<any>(null);
+  const [providerCatalog,setProviderCatalog]=useState<any>(null);
+  const [providerLoading,setProviderLoading]=useState(false);
+  const [bookingDate,setBookingDate]=useState(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');});
+  const [slots,setSlots]=useState<any[]>([]);
+  const [slotsLoading,setSlotsLoading]=useState(false);
+  const [bookingBusy,setBookingBusy]=useState(false);
+  const [bookingDraft,setBookingDraft]=useState<any>({service_id:'',resource_id:'',starts_at:'',customer_name:initialPatient?.full_name||'',customer_phone:initialPatient?.phone||'',gender:'Prefer not to say',notes:''});
+  const [profileDraft,setProfileDraft]=useState<any>({full_name:initialPatient?.full_name||'',phone:initialPatient?.phone||'',address:initialPatient?.address||'',government_id_type:initialPatient?.government_id_type||'',government_id_last4:initialPatient?.government_id_last4||''});
+  const [profileBusy,setProfileBusy]=useState(false);
+  const [activeConversationId,setActiveConversationId]=useState('');
+  const [activeBookingId,setActiveBookingId]=useState('');
+  const [messageDraft,setMessageDraft]=useState('');
+  const [messageBusy,setMessageBusy]=useState(false);
+  const [actionBusy,setActionBusy]=useState('');
+  const categories=['All','Healthcare','Hospitals','Dental clinics','Diagnostics','Eye care','Specialists','Legal services','Business & professional','Beauty & wellness','Education & coaching','Home services','Other'];
+  const nav=[['Overview',Home],['Discover care',Search],['Appointments',CalendarCheck],['Messages',MessageCircle],['Payments',CreditCard],['Notifications',Bell],['Profile',Users]] as const;
+  const appointments=[...(portal.appointments||[])].sort((a:any,b:any)=>{const now=Date.now(),aTime=new Date(a.starts_at).getTime(),bTime=new Date(b.starts_at).getTime(),aFuture=aTime>=now,bFuture=bTime>=now;if(aFuture!==bFuture)return aFuture?-1:1;return aFuture?aTime-bTime:bTime-aTime;});
+  const payments=portal.payments||[],conversations=portal.conversations||[],messages=portal.messages||[],notifications=portal.notifications||[];
+  const refreshPortal=async()=>{
+    setPortalError('');
+    try{const data=await getPatientPortal();setPortal(data);if(data.patient){setPatient(data.patient);setProfileDraft({full_name:data.patient.full_name||'',phone:data.patient.phone||'',address:data.patient.address||'',government_id_type:data.patient.government_id_type||'',government_id_last4:data.patient.government_id_last4||''});if(!String(data.patient.full_name||'').trim()||!String(data.patient.phone||'').trim()||!String(data.patient.address||'').trim())setSection('Profile');}}
+    catch(error){setPortalError(error instanceof Error?error.message:'Could not refresh your patient account.');}
+    finally{setPortalLoading(false);}
+  };
+  useEffect(()=>{void refreshPortal();},[]);
+  useEffect(()=>{
+    let active=true;setDirectoryLoading(true);
+    const timer=window.setTimeout(()=>{getPatientDirectory(search,category).then(data=>{if(active)setProviders(data.providers||[]);}).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Provider directory could not be loaded.');}).finally(()=>{if(active)setDirectoryLoading(false);});},220);
+    return()=>{active=false;window.clearTimeout(timer);};
+  },[search,category]);
+  useEffect(()=>{
+    if(!selectedProvider)return;
+    let active=true;setProviderLoading(true);setProviderCatalog(null);setSlots([]);
+    getPublicBooking(selectedProvider.workspace_id).then(data=>{
+      if(!active)return;setProviderCatalog(data);
+      const service=data.catalog?.services?.[0],people=data.catalog?.people||[];
+      const person=people.find((x:any)=>Array.isArray(x.assigned_service_ids)&&x.assigned_service_ids.includes(service?.id))||people[0];
+      setBookingDraft((old:any)=>({...old,service_id:service?.id||'',resource_id:person?.id||'',starts_at:'',customer_name:patient.full_name||old.customer_name||'',customer_phone:patient.phone||old.customer_phone||''}));
+    }).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Could not load this provider’s appointment options.');}).finally(()=>{if(active)setProviderLoading(false);});
+    return()=>{active=false;};
+  },[selectedProvider?.workspace_id]);
+  useEffect(()=>{
+    if(!selectedProvider||!bookingDraft.service_id||!bookingDraft.resource_id||!bookingDate)return;
+    let active=true;setSlotsLoading(true);setSlots([]);setBookingDraft((old:any)=>({...old,starts_at:''}));
+    getPublicBooking(selectedProvider.workspace_id,bookingDate,bookingDraft.service_id,bookingDraft.resource_id).then(data=>{if(active)setSlots(data.slots||[]);}).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Could not load available appointment times.');}).finally(()=>{if(active)setSlotsLoading(false);});
+    return()=>{active=false;};
+  },[selectedProvider?.workspace_id,bookingDate,bookingDraft.service_id,bookingDraft.resource_id]);
+  const serviceItems=providerCatalog?.catalog?.services||[];
+  const peopleItems=(providerCatalog?.catalog?.people||[]).filter((person:any)=>!Array.isArray(person.assigned_service_ids)||!bookingDraft.service_id||person.assigned_service_ids.includes(bookingDraft.service_id));
+  const selectedConversation=conversations.find((item:any)=>item.conversation_id===activeConversationId);
+  const threadMessages=messages.filter((item:any)=>item.conversation_id===activeConversationId).sort((a:any,b:any)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime());
+  const todayLocal=(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');})();
+  const formatDate=(value:any)=>value?new Date(value).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
+  const openConversation=(booking:any)=>{
+    const existing=conversations.find((item:any)=>item.organization_id===booking.organization_id&&item.channel==='patient_portal');
+    setActiveConversationId(existing?.conversation_id||'');
+    setActiveBookingId(booking.id);setSection('Messages');
+  };
+  const submitBooking=async()=>{
+    if(!selectedProvider||!bookingDraft.service_id||!bookingDraft.resource_id||!bookingDraft.starts_at||!bookingDraft.customer_name.trim()||!bookingDraft.customer_phone.trim()||!String(patient.address||profileDraft.address||'').trim()){setNotice('Complete your name, mobile number and home address in Profile, then choose a department, specialist and appointment time.');setSection('Profile');return;}
+    setBookingBusy(true);
+    try{
+      const result=await createPublicBooking(selectedProvider.workspace_id,{customer_name:bookingDraft.customer_name.trim(),customer_phone:bookingDraft.customer_phone.trim(),customer_email:patient.email,gender:bookingDraft.gender,starts_at:bookingDraft.starts_at,service_id:bookingDraft.service_id,resource_id:bookingDraft.resource_id,notes:bookingDraft.notes,whatsapp_opt_in:false});
+      if(result.payment_required&&result.payment?.link_url){setNotice('Your slot is reserved temporarily. Complete payment to confirm the appointment.');try{await Browser.open({url:result.payment.link_url});}catch{setNotice('Your appointment was created, but the payment page could not open. You can continue from Payments.');}}
+      else setNotice(result.message||'Your appointment request has been submitted.');
+      await postPatientPortalAction('update_profile',{full_name:bookingDraft.customer_name.trim(),phone:bookingDraft.customer_phone.trim(),address:String(patient.address||profileDraft.address||'').trim()}).then(data=>setPatient(data.patient)).catch(()=>{});
+      setSelectedProvider(null);setSection('Appointments');await refreshPortal();
+    }catch(error){setNotice(error instanceof Error?error.message:'Could not submit your appointment. Please try again.');}
+    finally{setBookingBusy(false);}
+  };
+  const cancelAppointment=async(booking:any)=>{
+    if(!window.confirm('Cancel this appointment?'))return;
+    setActionBusy(booking.id);
+    try{await postPatientPortalAction('cancel_booking',{booking_id:booking.id,reason:'Cancelled by patient'});setNotice('Appointment cancelled.');await refreshPortal();}
+    catch(error){setNotice(error instanceof Error?error.message:'Could not cancel this appointment.');}
+    finally{setActionBusy('');}
+  };
+  const rescheduleAppointment=async(booking:any)=>{
+    setActionBusy(booking.id);
+    try{const result=await postPatientPortalAction('reschedule_link',{booking_id:booking.id});if(result.url)await Browser.open({url:result.url});else throw new Error('A secure reschedule link was not returned.');}
+    catch(error){setNotice(error instanceof Error?error.message:'Could not open rescheduling.');}
+    finally{setActionBusy('');}
+  };
+  const saveProfile=async()=>{
+    setProfileBusy(true);
+    try{const result=await postPatientPortalAction('update_profile',profileDraft);setPatient(result.patient);setNotice('Your patient profile has been updated.');}
+    catch(error){setNotice(error instanceof Error?error.message:'Could not save your profile.');}
+    finally{setProfileBusy(false);}
+  };
+  const sendMessage=async()=>{
+    const booking=appointments.find((item:any)=>item.id===activeBookingId)||appointments.find((item:any)=>item.organization_id===selectedConversation?.organization_id);
+    if(!booking||!messageDraft.trim()){setNotice('Choose an appointment and write a message first.');return;}
+    setMessageBusy(true);
+    try{const result=await postPatientPortalAction('send_message',{booking_id:booking.id,message:messageDraft.trim()});setActiveConversationId(result.conversation_id);setActiveBookingId(booking.id);setMessageDraft('');await refreshPortal();setNotice('Message sent to '+booking.provider_name+'.');}
+    catch(error){setNotice(error instanceof Error?error.message:'Could not send your message.');}
+    finally{setMessageBusy(false);}
+  };
+  const statusClass=(status:string)=>['confirmed','completed','paid','succeeded'].includes(String(status||'').toLowerCase())?'good':['cancelled','failed','declined'].includes(String(status||'').toLowerCase())?'bad':'pending';
+  return <main className="patient-app-shell">
+    <aside className={'patient-sidebar '+(mobileMenu?'open':'')}>
+      <div className="patient-brand"><span className="patient-brand-icon"><Stethoscope size={20}/></span><span><b>Hupera <em>Care</em></b><small>YOUR HEALTH, CONNECTED</small></span></div>
+      <div className="patient-side-caption">PERSONAL SPACE</div>
+      <nav>{nav.map(([name,Icon])=><button key={name} className={'patient-nav-link '+(section===name?'active':'')} onClick={()=>{setSection(name);setMobileMenu(false);}}><Icon size={18}/><span>{name}</span>{name==='Notifications'&&notifications.length>0&&<i className="patient-nav-dot"/>}</button>)}</nav>
+      <div className="patient-sidebar-bottom"><div className="patient-help-card"><ShieldCheck size={18}/><b>Your care, kept personal</b><small>Your account is linked to your verified email. Only your own appointments and conversations are shown.</small></div><button className="patient-signout" onClick={onLogout}><LogOut size={16}/> Sign out</button></div>
+    </aside>
+    <section className="patient-main">
+      <header className="patient-topbar"><button className="patient-menu-toggle" onClick={()=>setMobileMenu(v=>!v)}><Activity size={19}/></button><div className="patient-breadcrumb">MY HEALTH <span>/</span> {section.toUpperCase()}</div><div className="patient-top-actions"><button className="patient-refresh" onClick={()=>void refreshPortal()} disabled={portalLoading}><RefreshCw size={15}/></button><span className="patient-secure-chip"><ShieldCheck size={14}/> Private account</span><span className="patient-avatar">{String(patient.full_name||patient.email||'P').trim().charAt(0).toUpperCase()}</span></div></header>
+      <div className="patient-content">
+        <div className="patient-welcome-row"><div><span className="patient-eyebrow">YOUR PERSONAL HEALTHSPACE</span><h1>{section==='Overview'?'Good to see you, '+(patient.full_name?.split(' ')[0]||'there')+'.':section}</h1><p>{section==='Overview'?'A calmer, clearer way to manage your healthcare journey.':section==='Discover care'?'Find a hospital, clinic or specialist and book an available time.':section==='Appointments'?'Your upcoming visits, booking history and appointment status.':section==='Messages'?'Private conversations with the hospitals and clinics you contact.':section==='Payments'?'Your consultation payments, receipts and transaction history.':section==='Notifications'?'Appointment updates, reminders and important account alerts.':'Your personal details and healthcare preferences.'}</p></div><span className="patient-date-chip"><CalendarDays size={15}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div>
+        {portalError&&<div className="patient-inline-error" role="alert">{portalError}<button onClick={()=>void refreshPortal()}>Retry</button></div>}
+        {section==='Overview'&&<>
+          <section className="patient-hero-banner"><div className="patient-hero-copy"><span>YOUR HEALTH, ONE PLACE</span><h2>Find the right care.<br/><em>We’ll keep it organised.</em></h2><p>Discover verified hospitals and clinics, book appointments and keep your care conversations together.</p><button onClick={()=>setSection('Discover care')}>Find a hospital or clinic <ArrowUpRight size={16}/></button></div><div className="patient-hero-art"><div className="patient-hero-orbit"/><div className="patient-hero-icon"><Stethoscope size={56}/><b>+</b></div><div className="patient-float-note"><CalendarCheck size={17}/><span><b>Care made simpler</b><small>Bookings and updates together</small></span></div></div></section>
+          <div className="patient-stat-grid">
+            <button className="patient-stat-card" onClick={()=>setSection('Appointments')}><span className="patient-stat-icon"><CalendarCheck size={19}/></span><span><b>{appointments.length} appointments</b><small>Upcoming and past visits</small></span><ArrowUpRight size={16}/></button>
+            <button className="patient-stat-card" onClick={()=>setSection('Messages')}><span className="patient-stat-icon"><MessageCircle size={19}/></span><span><b>{conversations.length} conversations</b><small>Messages from providers</small></span><ArrowUpRight size={16}/></button>
+            <button className="patient-stat-card" onClick={()=>setSection('Payments')}><span className="patient-stat-icon"><CreditCard size={19}/></span><span><b>{payments.length} payments</b><small>Receipts and payment status</small></span><ArrowUpRight size={16}/></button>
+            <button className="patient-stat-card" onClick={()=>setSection('Notifications')}><span className="patient-stat-icon"><Bell size={19}/></span><span><b>{notifications.length} updates</b><small>Care and booking alerts</small></span><ArrowUpRight size={16}/></button>
+          </div>
+          <section className="patient-discover-panel"><div className="patient-panel-heading"><div><span className="patient-eyebrow">CARE NEAR YOU</span><h2>Find your next care provider</h2><p>Only hospitals and clinics that have chosen to publish a booking profile appear here.</p></div><button className="patient-text-link" onClick={()=>setSection('Discover care')}>View directory <ArrowUpRight size={14}/></button></div><div className="patient-directory-preview">{providers.slice(0,3).map(provider=><button className="patient-provider-mini" key={provider.workspace_id} onClick={()=>setSelectedProvider(provider)}><span className="patient-provider-logo"><Stethoscope size={20}/></span><span><b>{provider.name}</b><small>{provider.location||'Location not provided'} · {provider.department_count} departments</small></span><ChevronRight size={17}/></button>)}{!providers.length&&!directoryLoading&&<div className="patient-directory-placeholder"><span><Stethoscope size={24}/></span><div><b>No providers published yet</b><small>Try another search, or check back as more providers join.</small></div></div>}</div></section>
+        </>}
+        {section==='Discover care'&&<section className="patient-discover-panel patient-directory-page"><div className="patient-panel-heading"><div><span className="patient-eyebrow">VERIFIED PROVIDER DIRECTORY</span><h2>Where would you like to go?</h2><p>Search by hospital, clinic, specialty or location.</p></div></div><div className="patient-search-wrap"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search hospitals, doctors, specialties or location…"/></div><div className="patient-category-row">{categories.map(item=><button key={item} className={category===item?'active':''} onClick={()=>setCategory(item)}>{item}</button>)}</div>{directoryLoading?<div className="patient-loading"><span/>Finding available providers…</div>:providers.length?<div className="patient-provider-grid">{providers.map(provider=><article className="patient-provider-card" key={provider.workspace_id}><div className="patient-provider-card-top"><span className="patient-provider-logo">{provider.profile_image_url?<img src={provider.profile_image_url} alt=""/>:<Stethoscope size={23}/>}</span><span className="patient-verified"><ShieldCheck size={13}/> Listed by provider</span></div><h3>{provider.name}</h3><p>{provider.description||'Healthcare provider offering appointment-based consultations.'}</p><div className="patient-provider-meta"><span><Users size={14}/>{provider.specialist_count} specialists</span><span><CalendarCheck size={14}/>{provider.department_count} departments</span></div><div className="patient-provider-location">{provider.location||'Location not provided'}</div><div className="patient-provider-card-bottom"><span>{provider.starting_price!==null&&provider.starting_price!==undefined?'From ₹'+Number(provider.starting_price).toLocaleString('en-IN'):'Fees on enquiry'}</span><button onClick={()=>setSelectedProvider(provider)}>View & book <ArrowUpRight size={15}/></button></div></article>)}</div>:<div className="patient-directory-placeholder"><span><Search size={24}/></span><div><b>No matching providers found</b><small>Try a different hospital name, specialty or location.</small></div></div>}</section>}
+        {section==='Appointments'&&<section className="patient-list-panel"><div className="patient-panel-heading"><div><span className="patient-eyebrow">YOUR VISITS</span><h2>Appointments</h2><p>Book, review, message or manage your appointments.</p></div><button className="patient-action-primary" onClick={()=>setSection('Discover care')}><Plus size={15}/> Book appointment</button></div>{portalLoading?<div className="patient-loading"><span/>Loading your appointments…</div>:appointments.length?<div className="patient-appointment-list">{appointments.map((booking:any)=><article className="patient-appointment-card" key={booking.id}><div className="patient-appointment-date"><b>{new Date(booking.starts_at).toLocaleDateString('en-IN',{day:'2-digit'})}</b><small>{new Date(booking.starts_at).toLocaleDateString('en-IN',{month:'short'})}</small></div><div className="patient-appointment-info"><div className="patient-appointment-title"><h3>{booking.provider_name}</h3><span className={'patient-status '+statusClass(booking.status)}>{booking.status}</span></div><p>{booking.service_name||booking.title} {booking.specialist_name?'· '+booking.specialist_name:''}</p><small><Clock3 size={13}/>{formatDate(booking.starts_at)} · Ref {booking.reference_code}</small><small>{booking.location||'Contact provider for location'}</small><div className="patient-appointment-actions"><button onClick={()=>openConversation(booking)}><MessageCircle size={14}/> Message provider</button>{!['cancelled','completed'].includes(String(booking.status).toLowerCase())&&<button disabled={actionBusy===booking.id} onClick={()=>void rescheduleAppointment(booking)}><RefreshCw size={14}/> Reschedule</button>}{!['cancelled','completed'].includes(String(booking.status).toLowerCase())&&<button className="patient-cancel-link" disabled={actionBusy===booking.id} onClick={()=>void cancelAppointment(booking)}>Cancel</button>}</div></div></article>)}</div>:<div className="patient-empty-state"><CalendarCheck size={28}/><h3>No appointments yet</h3><p>Find a provider and choose a time that works for you.</p><button onClick={()=>setSection('Discover care')}>Find a provider <ArrowUpRight size={15}/></button></div>}</section>}
+        {section==='Messages'&&<section className="patient-messages-panel"><div className="patient-panel-heading"><div><span className="patient-eyebrow">CARE CONVERSATIONS</span><h2>Your messages</h2><p>Messages stay linked to your appointments and verified patient email.</p></div></div><div className="patient-chat-layout"><aside className="patient-chat-list">{conversations.map((conversation:any)=><button key={conversation.conversation_id} className={activeConversationId===conversation.conversation_id?'active':''} onClick={()=>{setActiveConversationId(conversation.conversation_id);setActiveBookingId(appointments.find((x:any)=>x.organization_id===conversation.organization_id)?.id||'');}}><span className="patient-chat-avatar"><Stethoscope size={16}/></span><span><b>{conversation.provider_name}</b><small>{conversation.last_message||'Open conversation'}</small></span></button>)}{!conversations.length&&<div className="patient-chat-empty">Your provider conversations will appear here after your first message.</div>}</aside><div className="patient-chat-thread"><div className="patient-chat-top"><span className="patient-chat-avatar"><MessageCircle size={16}/></span><span><b>{selectedConversation?.provider_name||'Message a provider'}</b><small>{selectedConversation?'Private appointment conversation':'Choose an appointment below to start'}</small></span></div><div className="patient-chat-messages">{threadMessages.map((message:any)=><div key={message.id} className={'patient-chat-bubble '+(message.sender_type==='customer'?'out':'in')}><p>{message.content}</p><small>{formatDate(message.created_at)}</small></div>)}{!threadMessages.length&&<div className="patient-chat-empty">Select a conversation or start one from an appointment.</div>}</div><div className="patient-chat-compose"><input value={messageDraft} onChange={e=>setMessageDraft(e.target.value)} placeholder="Write a message to your provider…"/><button disabled={messageBusy||!messageDraft.trim()||(!activeBookingId&&!selectedConversation)} onClick={()=>void sendMessage()}><Send size={17}/></button></div></div></div><div className="patient-start-chat"><b>Start a conversation</b>{appointments.filter((x:any)=>!['cancelled','completed'].includes(String(x.status).toLowerCase())).map((booking:any)=><button key={booking.id} onClick={()=>{openConversation(booking);setActiveBookingId(booking.id);}}>{booking.provider_name} · {booking.service_name||booking.title}<MessageCircle size={14}/></button>)}</div></section>}
+        {section==='Payments'&&<section className="patient-list-panel"><div className="patient-panel-heading"><div><span className="patient-eyebrow">TRANSACTION HISTORY</span><h2>Payments & receipts</h2><p>Payments associated with your healthcare appointments.</p></div></div>{payments.length?<div className="patient-payment-list">{payments.map((payment:any)=><article className="patient-payment-row" key={payment.id}><span className="patient-payment-icon"><CreditCard size={19}/></span><span><b>{payment.provider_name}</b><small>{payment.reference_code} · {payment.payment_kind||'full'} payment · {formatDate(payment.created_at)}</small></span><strong>₹{Number(payment.amount||0).toLocaleString('en-IN')}</strong><span className={'patient-status '+statusClass(payment.status)}>{payment.status}</span>{payment.payment_link_url&&payment.status!=='paid'&&<button onClick={()=>void Browser.open({url:payment.payment_link_url})}>Complete payment <ArrowUpRight size={14}/></button>}</article>)}</div>:<div className="patient-empty-state"><CreditCard size={28}/><h3>No payment records yet</h3><p>Payment details will appear here when an appointment requires a deposit or online payment.</p></div>}</section>}
+        {section==='Notifications'&&<section className="patient-list-panel"><div className="patient-panel-heading"><div><span className="patient-eyebrow">IMPORTANT UPDATES</span><h2>Notifications</h2><p>Appointment and provider message activity linked to your account.</p></div></div>{notifications.length?<div className="patient-notification-list">{notifications.map((item:any)=><article key={item.id} className="patient-notification-row"><span className="patient-notification-icon">{item.kind==='message'?<MessageCircle size={18}/>:<CalendarCheck size={18}/>}</span><span><b>{item.title}</b><small>{item.body}</small><small>{formatDate(item.created_at)}</small></span></article>)}</div>:<div className="patient-empty-state"><Bell size={28}/><h3>You’re all caught up</h3><p>Appointment confirmations, changes and provider messages will appear here.</p></div>}</section>}
+        {section==='Profile'&&<section className="patient-list-panel patient-profile-panel"><div className="patient-panel-heading"><div><span className="patient-eyebrow">ACCOUNT DETAILS</span><h2>Your patient profile</h2><p>Your verified email is the key used to find your appointment history.</p></div></div><div className="patient-profile-form"><label>Full name<input value={profileDraft.full_name||''} onChange={e=>setProfileDraft((old:any)=>({...old,full_name:e.target.value}))} placeholder="Your full name"/></label><label>Verified email<input value={patient.email||''} disabled/><small>This email cannot be changed here because it identifies your patient records.</small></label><label>Phone number<input type="tel" value={profileDraft.phone||''} onChange={e=>setProfileDraft((old:any)=>({...old,phone:e.target.value}))} placeholder="+91…"/></label><label>Home address<textarea value={profileDraft.address||''} onChange={e=>setProfileDraft((old:any)=>({...old,address:e.target.value}))} placeholder="House / street, area, city, state, PIN code" rows={3}/></label><div className="patient-optional-id"><b>Optional identity verification</b><small>Not required to book. For privacy, Hupera stores only the ID type and last four digits—not your complete government ID number.</small><label>Government ID type<select value={profileDraft.government_id_type||''} onChange={e=>setProfileDraft((old:any)=>({...old,government_id_type:e.target.value}))}><option value="">Skip for now</option><option value="Aadhaar">Aadhaar</option><option value="Passport">Passport</option><option value="Driving licence">Driving licence</option><option value="Voter ID">Voter ID</option><option value="Other">Other</option></select></label><label>Last four digits<input inputMode="numeric" maxLength={4} value={profileDraft.government_id_last4||''} onChange={e=>setProfileDraft((old:any)=>({...old,government_id_last4:e.target.value.replace(/\\D/g,'').slice(0,4)}))} placeholder="Optional"/></label></div><button className="patient-action-primary" disabled={profileBusy||!String(profileDraft.full_name||'').trim()||!String(profileDraft.phone||'').trim()||!String(profileDraft.address||'').trim()} onClick={()=>void saveProfile()}>{profileBusy?'Saving…':'Save profile'}</button></div><div className="patient-profile-note"><ShieldCheck size={17}/> Your patient account is separate from hospital admin accounts. A hospital can see only the booking and messages you send to that hospital.</div></section>}
+      </div>
+      <footer className="patient-footer"><span>Hupera Care · Your healthcare companion</span><span>Private by design · {patient.email}</span></footer>
+    </section>
+    {selectedProvider&&<div className="patient-modal-backdrop" role="presentation" onClick={()=>setSelectedProvider(null)}><section className="patient-booking-modal" role="dialog" aria-modal="true" aria-label="Book an appointment" onClick={e=>e.stopPropagation()}><div className="patient-modal-heading"><div><span className="patient-eyebrow">BOOK AN APPOINTMENT</span><h2>{selectedProvider.name}</h2><p>{selectedProvider.location||'Location not provided'}</p></div><button className="patient-modal-close" onClick={()=>setSelectedProvider(null)}><X size={19}/></button></div>{providerLoading?<div className="patient-loading"><span/>Loading available departments and specialists…</div>:providerCatalog?<div className="patient-booking-form"><label>Department / service<select value={bookingDraft.service_id} onChange={e=>setBookingDraft((old:any)=>({...old,service_id:e.target.value,resource_id:'',starts_at:''}))}><option value="">Select a department</option>{serviceItems.map((item:any)=><option key={item.id} value={item.id}>{item.name}{item.price!==null&&item.price!==undefined?' · ₹'+Number(item.price).toLocaleString('en-IN'):''}</option>)}</select></label><label>Doctor / specialist<select value={bookingDraft.resource_id} onChange={e=>setBookingDraft((old:any)=>({...old,resource_id:e.target.value,starts_at:''}))}><option value="">Select a specialist</option>{peopleItems.map((item:any)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Appointment date<input type="date" min={todayLocal} value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label><div className="patient-slot-heading"><b>Available times</b><small>{slotsLoading?'Checking live availability…':slots.length+' slots available'}</small></div>{slotsLoading?<div className="patient-loading"><span/>Checking live availability…</div>:slots.length?<div className="patient-slot-grid">{slots.map((slot:any)=><button key={slot.starts_at} className={bookingDraft.starts_at===slot.starts_at?'selected':''} onClick={()=>setBookingDraft((old:any)=>({...old,starts_at:slot.starts_at}))}>{slot.label}</button>)}</div>:<div className="patient-no-slots">No available times for this selection. Choose another date or specialist.</div>}<label>Your full name<input value={bookingDraft.customer_name||''} onChange={e=>setBookingDraft((old:any)=>({...old,customer_name:e.target.value}))} placeholder="Full name"/></label><label>Phone number<input value={bookingDraft.customer_phone||''} onChange={e=>setBookingDraft((old:any)=>({...old,customer_phone:e.target.value}))} placeholder="+91…"/></label><label>Gender<select value={bookingDraft.gender} onChange={e=>setBookingDraft((old:any)=>({...old,gender:e.target.value}))}><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option></select></label><label>Note for the provider (optional)<textarea value={bookingDraft.notes||''} onChange={e=>setBookingDraft((old:any)=>({...old,notes:e.target.value}))} rows={2} placeholder="Share a short note about your visit"/></label><div className="patient-booking-email"><ShieldCheck size={15}/> Confirmation will be sent to {patient.email}</div><button className="patient-action-primary patient-book-submit" onClick={()=>void submitBooking()} disabled={bookingBusy||!bookingDraft.starts_at||!bookingDraft.service_id||!bookingDraft.resource_id||!bookingDraft.customer_name.trim()||!bookingDraft.customer_phone.trim()}>{bookingBusy?'Submitting…':'Confirm appointment request'} <ArrowUpRight size={16}/></button></div>:<div className="patient-empty-state"><h3>Booking is not available yet</h3><p>This provider has not published active departments and specialist schedules.</p></div>}</section></div>}
+    {notice&&<div className="patient-toast" role="status">{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
+  </main>;
+}
+
 function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [checking, setChecking] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const processingCode = useRef(false);
-  const callbackSucceeded = useRef(false);
+  const [mode, setMode] = useState<'admin'|'patient'>(() => { try { return localStorage.getItem('hupera-healthcare-mode') === 'patient' ? 'patient' : 'admin'; } catch { return 'admin'; } });
+  const [authView, setAuthView] = useState<'welcome'|'login'|'signup'>('welcome');
+  const [patientAuthenticated,setPatientAuthenticated]=useState(false);
+  const [patient,setPatient]=useState<any>(null);
+  const [patientEmail,setPatientEmail]=useState('');
+  const [patientChallengeId,setPatientChallengeId]=useState('');
+  const [patientOtp,setPatientOtp]=useState('');
+  const [patientAuthStep,setPatientAuthStep]=useState<'email'|'otp'>('email');
+  const [adminEmail,setAdminEmail]=useState('');
+  const [adminChallengeId,setAdminChallengeId]=useState('');
+  const [adminOtp,setAdminOtp]=useState('');
+  const [adminAuthStep,setAdminAuthStep]=useState<'email'|'otp'>('email');
+  const [signupStep,setSignupStep]=useState<'details'|'otp'>('details');
+  const [signupOwnerName,setSignupOwnerName]=useState('');
+  const [signupBusinessName,setSignupBusinessName]=useState('');
+  const [signupIndustry,setSignupIndustry]=useState('hospital');
+  const [signupPhone,setSignupPhone]=useState('');
+  const [signupWebsite,setSignupWebsite]=useState('');
+  const [signupDescription,setSignupDescription]=useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -1177,7 +1356,7 @@ function App() {
     const handleAppUrl = async (url: string) => {
       try {
         const callback = new URL(url);
-
+        // Only payment callbacks may reopen the app; authentication always requires an explicit in-app sign-in.
         if (callback.protocol === 'hupera:' && callback.hostname === 'payment') {
           const orderId=callback.searchParams.get('order_id')||'';
           if(orderId){
@@ -1185,123 +1364,46 @@ function App() {
             window.dispatchEvent(new CustomEvent('hupera:cashfree-return',{detail:{orderId}}));
           }
           try { await Browser.close(); } catch {}
-          return;
         }
-        if (callback.protocol !== 'hupera:' || callback.hostname !== 'auth') return;
-
-        const code = callback.searchParams.get('code');
-        const callbackError = callback.searchParams.get('error');
-
-        if (callbackError) {
-          throw new Error(
-            callback.searchParams.get('error_description') ||
-            callbackError
-          );
-        }
-
-        if (!code || processingCode.current) return;
-
-        processingCode.current = true;
-
-        if (mounted) {
-          setLoading(true);
-          setError('');
-        }
-
-        // Exchange the one-time login code for the app session.
-        await exchangeMobileCode(code);
-
-        callbackSucceeded.current = true;
-
-        if (mounted) {
-          setAuthenticated(true);
-          setError('');
-        }
-
-        // Close the browser only after successful login.
-        try {
-          await Browser.close();
-        } catch {
-          // The browser may already have closed.
-        }
-      } catch (err) {
-        processingCode.current = false;
-
-        if (mounted) {
-          setAuthenticated(false);
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Mobile login failed. Please try again.'
-          );
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
+      } catch (err) { console.warn('Ignoring invalid Hupera app link',err); }
     };
 
     const initialize = async () => {
       try {
-        // Register the callback listener before checking the launch URL.
-        listener = await CapacitorApp.addListener(
-          'appUrlOpen',
-          ({ url }) => {
-            void handleAppUrl(url);
-          }
-        );
-
-        // Handle the case where Android launches the app directly
-        // through hupera://auth?code=...
+        listener = await CapacitorApp.addListener('appUrlOpen', ({ url }) => { void handleAppUrl(url); });
+        // Admin and Patient tokens are held in memory only. A new app process always starts signed out.
         const launch = await CapacitorApp.getLaunchUrl();
-
-        if (launch?.url) {
-          await handleAppUrl(launch.url);
-        }
-
-        // Do not let an old token check overwrite a successful callback.
-        if (!callbackSucceeded.current && !processingCode.current) {
-          const token = await getToken();
-
-          if (
-            mounted &&
-            !callbackSucceeded.current &&
-            !processingCode.current
-          ) {
-            setAuthenticated(!!token);
-          }
+        if (launch?.url) await handleAppUrl(launch.url);
+        await Promise.all([clearToken(),logoutPatient()]);
+        if (mounted) {
+          setAuthenticated(false);
+          setPatientAuthenticated(false);
+          setPatient(null);
         }
       } catch (err) {
-        if (mounted && !callbackSucceeded.current) {
+        if (mounted) {
           setAuthenticated(false);
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to check your login session.'
-          );
+          setPatientAuthenticated(false);
+          setPatient(null);
+          setError(err instanceof Error ? err.message : 'Unable to check your login session.');
         }
       } finally {
-        if (mounted) {
-          setChecking(false);
-        }
+        if (mounted) setChecking(false);
       }
     };
 
     const logout = async () => {
-      await clearToken();
+      await Promise.all([clearToken(),logoutPatient()]);
       try {
         localStorage.removeItem('hupera_mobile_access_token');
         localStorage.removeItem('hupera_access_token');
       } catch {
-        // Capacitor Preferences token is already cleared above.
+        // Authentication tokens are memory-only and are never persisted on this device.
       }
-
-      processingCode.current = false;
-      callbackSucceeded.current = false;
-
       if (mounted) {
         setAuthenticated(false);
+        setPatientAuthenticated(false);
+        setPatient(null);
         setError('');
       }
     };
@@ -1323,134 +1425,81 @@ function App() {
   const handleLogin = async () => {
     setError('');
     setLoading(true);
-
     try {
-      await Browser.open({
-        url: 'https://hupera-ai.hatchable.site/api/hupera-mobile-sso'
-      });
+      if (mode === 'patient') {
+        if (patientAuthStep === 'email') {
+          const result = await sendPatientOtp(patientEmail);
+          setPatientChallengeId(result.challenge_id);
+          setPatientAuthStep('otp');
+          setError('A six-digit verification code has been sent to your email.');
+        } else {
+          const result = await verifyPatientOtp(patientEmail,patientChallengeId,patientOtp);
+          setPatient(result.patient);
+          setPatientAuthenticated(true);
+          setPatientOtp('');
+          setError('');
+        }
+        return;
+      }
+      if (adminAuthStep === 'email') {
+        const result = await sendOtp(adminEmail);
+        setAdminChallengeId(result.challengeId);
+        setAdminAuthStep('otp');
+        setError('A six-digit Hupera verification code has been sent to your email.');
+      } else {
+        await verifyOtp(adminEmail,adminChallengeId,adminOtp);
+        setAuthenticated(true);
+        setAdminOtp('');
+        setError('');
+      }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to open secure login.'
-      );
+      setError(err instanceof Error?err.message:'Unable to continue securely. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  if (checking) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: '#101827',
-        color: '#fff',
-        fontFamily: 'Arial, sans-serif'
-      }}>
-        Checking your Hupera AI session...
-      </div>
-    );
-  }
+  const handleSignup = async () => {
+    setError('');setLoading(true);
+    try {
+      if(signupStep==='details'){
+        if(!signupOwnerName.trim()||!signupBusinessName.trim()||!adminEmail.trim()||!signupPhone.trim())throw new Error('Enter your name, business name, email and mobile number.');
+        const result=await sendAdminSignupCode(adminEmail);
+        setAdminChallengeId(result.challengeId);setSignupStep('otp');
+        setError('Verification code sent. Enter it to create your provider workspace.');
+      }else{
+        await completeAdminSignup({email:adminEmail,challengeId:adminChallengeId,otp:adminOtp,ownerName:signupOwnerName,businessName:signupBusinessName,industry:signupIndustry,businessPhone:signupPhone,website:signupWebsite,description:signupDescription});
+        setAuthenticated(true);setAdminOtp('');setError('');
+      }
+    }catch(err){setError(err instanceof Error?err.message:'Provider registration failed. Please try again.');}
+    finally{setLoading(false);}
+  };
 
-  if (authenticated) {
-    return <WorkspaceApp />;
+  if (checking) return <main className="health-auth-shell"><div className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Hupera <span>Care</span></b><small>SECURE HEALTHCARE ACCESS</small></span></div><div className="health-auth-layout"><div className="health-auth-card"><span className="health-eyebrow">SECURE SESSION</span><h2>Preparing your experience</h2><p className="health-auth-sub">Checking your secure sign-in and loading your account.</p><div className="health-loading-track"><span/></div></div></div></main>;
+
+  if (patientAuthenticated && patient) {
+    return <PatientPortal patient={patient} onLogout={() => window.dispatchEvent(new Event('hupera-logout'))} />;
   }
+  if (authenticated) return <WorkspaceApp />;
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'grid',
-      placeItems: 'center',
-      padding: 20,
-      background: '#101827',
-      fontFamily: 'Arial, sans-serif'
-    }}>
-      <div style={{
-        width: '100%',
-        maxWidth: 420,
-        padding: 30,
-        borderRadius: 18,
-        background: '#1b293c',
-        color: '#fff',
-        boxSizing: 'border-box',
-        border: '1px solid #34445a'
-      }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{
-            width: 54,
-            height: 54,
-            margin: '0 auto 14px',
-            borderRadius: 15,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#315be8',
-            fontSize: 25,
-            fontWeight: 700
-          }}>
-            H
-          </div>
-
-          <h1 style={{ margin: '0 0 8px', fontSize: 27 }}>
-            Hupera AI
-          </h1>
-
-          <p style={{ color: '#aab8cb', margin: 0 }}>
-            Your AI workforce. Always working.
-          </p>
-        </div>
-
-        <h2 style={{ fontSize: 20 }}>Welcome back</h2>
-
-        <p style={{ color: '#aab8cb', lineHeight: 1.5 }}>
-          Sign in securely using your registered Hupera AI account.
-          Your website login will open for verification.
-        </p>
-
-        <button
-          type="button"
-          onClick={handleLogin}
-          disabled={loading}
-          style={{
-            width: '100%',
-            padding: 14,
-            border: 0,
-            borderRadius: 9,
-            background: '#315be8',
-            color: '#fff',
-            fontSize: 15,
-            fontWeight: 700,
-            cursor: 'pointer',
-            opacity: loading ? 0.6 : 1
-          }}
-        >
-          {loading ? 'Opening secure login...' : 'Sign in with Hupera AI'}
-        </button>
-
-        {error && (
-          <p style={{
-            color: '#ff8585',
-            background: '#42232c',
-            padding: 12,
-            borderRadius: 8,
-            fontSize: 14,
-            marginTop: 16
-          }}>
-            {error}
-          </p>
-        )}
-
-        <p style={{
-          textAlign: 'center',
-          color: '#8292a9',
-          fontSize: 12,
-          marginTop: 25
-        }}>
-          Secure Hupera AI account authentication
-        </p>
-      </div>
-    </div>
+    <main className="health-auth-shell"><div className="health-auth-glow glow-a"/><div className="health-auth-glow glow-b"/>
+      <header className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Hupera<span>Care</span></b><small>HEALTHCARE, CONNECTED</small></span></header>
+      <section className="health-auth-layout"><div className="health-auth-story"><span className="health-eyebrow">A BETTER WAY TO ACCESS CARE</span><h1>Healthcare that<br/><em>moves with you.</em></h1><p>One connected destination for hospitals, dental clinics, doctors and the people who need them.</p><div className="health-feature-list"><div><span><ShieldCheck size={18}/></span><b>Trusted provider discovery</b></div><div><span><CalendarCheck size={18}/></span><b>Simpler appointment journeys</b></div><div><span><Users size={18}/></span><b>One platform, two experiences</b></div></div><div className="health-auth-caption">CARE, CONNECTED. BUILT AROUND YOU.</div></div>
+      <div className="health-auth-card"><div className="health-auth-card-top"><span className="health-eyebrow">WELCOME TO HUPERA CARE</span><span className="health-secure"><ShieldCheck size={14}/> Secure access</span></div>
+        <h2>{authView==='welcome'?'Choose your experience':authView==='login'?'Welcome back':'Create your account'}</h2><p className="health-auth-sub">{authView==='welcome'?'Select how you want to use the healthcare platform.':authView==='login'?'Continue to your secure account sign in.':'Choose your account type to get started.'}</p>
+        <div className="health-mode-options"><button className={mode==='admin'?'selected':''} onClick={()=>{setMode('admin');try{localStorage.setItem('hupera-healthcare-mode','admin')}catch{}}}><span className="health-mode-icon"><Activity size={20}/></span><span><b>Admin / Healthcare provider</b><small>Manage your hospital, clinic, doctors and appointments</small></span><span className="health-radio"/></button>
+        <button className={mode==='patient'?'selected':''} onClick={()=>{setMode('patient');try{localStorage.setItem('hupera-healthcare-mode','patient')}catch{}}}><span className="health-mode-icon patient"><Users size={20}/></span><span><b>Patient / User</b><small>Discover providers and manage your care journey</small></span><span className="health-radio"/></button></div>
+        {mode==='patient'&&<div className="health-patient-auth-fields"><label>Email address<input type="email" value={patientEmail} onChange={e=>setPatientEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>{patientAuthStep==='otp'&&<label>6-digit verification code<input inputMode="numeric" maxLength={6} value={patientOtp} onChange={e=>setPatientOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter code from email" autoComplete="one-time-code"/></label>}</div>}
+        {mode==='admin'&&authView!=='signup'&&<div className="health-patient-auth-fields"><label>Hupera account email<input type="email" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="you@business.com" autoComplete="username"/></label>{adminAuthStep==='otp'&&<label>6-digit verification code<input inputMode="numeric" maxLength={6} value={adminOtp} onChange={e=>setAdminOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter code from Hupera email" autoComplete="one-time-code"/></label>}</div>}
+        {mode==='admin'&&authView==='signup'&&<div className="health-patient-auth-fields"><label>Owner / contact name<input value={signupOwnerName} onChange={e=>setSignupOwnerName(e.target.value)} placeholder="Your full name"/></label><label>Business / provider name<input value={signupBusinessName} onChange={e=>setSignupBusinessName(e.target.value)} placeholder="Hospital, clinic or business name"/></label><label>Business category<select value={signupIndustry} onChange={e=>setSignupIndustry(e.target.value)}><option value="hospital">Hospital</option><option value="clinic">Clinic</option><option value="dental_clinic">Dental clinic</option><option value="diagnostics">Diagnostics</option><option value="eye_care">Eye care</option><option value="legal">Legal / Advocate</option><option value="professional">Business & professional</option><option value="wellness">Beauty & wellness</option><option value="education">Education & coaching</option><option value="home_services">Home services</option><option value="other">Other</option></select></label><label>Mobile number<input type="tel" value={signupPhone} onChange={e=>setSignupPhone(e.target.value)} placeholder="+91 mobile number"/></label><label>Email address<input type="email" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="you@business.com" autoComplete="email"/></label>{signupStep==='details'&&<><label>Website (optional)<input value={signupWebsite} onChange={e=>setSignupWebsite(e.target.value)} placeholder="https://"/></label><label>Short business description (optional)<textarea rows={2} value={signupDescription} onChange={e=>setSignupDescription(e.target.value)} placeholder="What services do you provide?"/></label></>}{signupStep==='otp'&&<label>6-digit email verification code<input inputMode="numeric" maxLength={6} value={adminOtp} onChange={e=>setAdminOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter verification code" autoComplete="one-time-code"/></label>}</div>}
+        <button className="health-primary-action" onClick={()=>{if(mode==='admin'&&authView==='signup'){void handleSignup();}else{setAuthView('login');void handleLogin();}}} disabled={loading||(mode==='patient'&&(patientAuthStep==='email'?!patientEmail.trim():patientOtp.length!==6))||(mode==='admin'&&authView==='signup'?(signupStep==='details'?(!signupOwnerName.trim()||!signupBusinessName.trim()||!adminEmail.trim()||!signupPhone.trim()):adminOtp.length!==6):(mode==='admin'&&(adminAuthStep==='email'?!adminEmail.trim():adminOtp.length!==6)))}>{loading?'Please wait…':mode==='admin'&&authView==='signup'?(signupStep==='details'?'Send registration code':'Create provider workspace'):mode==='admin'?(adminAuthStep==='email'?'Send Hupera sign-in code':'Verify & enter Admin workspace'):patientAuthStep==='email'?'Send secure verification code':'Verify & enter Patient Space'} <ArrowUpRight size={17}/></button>
+        {mode==='patient'&&<><p className="health-patient-note">Patient sign-in is separate from Hupera business accounts. Your email is verified before personal records are shown.</p>{patientAuthStep==='otp'&&<button className="health-text-action" onClick={()=>{setPatientAuthStep('email');setPatientOtp('');setPatientChallengeId('');setError('');}}>Use a different email address</button>}</>}
+        {mode==='admin'&&<><p className="health-patient-note">Use the same Hupera account you use on the website. Your hospital workspace, settings and appointments sync automatically.</p>{adminAuthStep==='otp'&&<button className="health-text-action" onClick={()=>{setAdminAuthStep('email');setAdminOtp('');setAdminChallengeId('');setError('');}}>Use a different Hupera account</button>}</>}
+        {authView==='login'&&mode==='admin'&&<button className="health-text-action" onClick={()=>setAuthView('signup')}>New healthcare provider? <b>Sign up</b></button>}
+        {authView==='signup'&&<><p className="health-patient-note">Create your workspace once. You can add departments, doctors, services, schedules, payments and team members after sign-in.</p><button className="health-text-action" onClick={()=>{setAuthView('login');setSignupStep('details');setAdminOtp('');setAdminChallengeId('');setError('');}}>Already registered? <b>Sign in</b></button></>}
+        {error&&<p className="health-auth-error" role="alert">{error}</p>}<div className="health-auth-bottom"><span>Protected account access</span><span>Privacy-first experience</span></div></div></section>
+      <footer className="health-auth-footer"><span>Hupera Care · A unified healthcare platform</span><span>Android · iOS · Tablet</span></footer></main>
   );
 }
 
