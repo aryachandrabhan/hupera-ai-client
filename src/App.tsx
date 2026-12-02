@@ -1204,7 +1204,7 @@ function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:(
   const [messageDraft,setMessageDraft]=useState('');
   const [messageBusy,setMessageBusy]=useState(false);
   const [actionBusy,setActionBusy]=useState('');
-  const categories=['All','Hospitals','Dental clinics','Diagnostics','Eye care','Specialists'];
+  const categories=['All','Healthcare','Hospitals','Dental clinics','Diagnostics','Eye care','Specialists','Legal services','Business & professional','Beauty & wellness','Education & coaching','Home services','Other'];
   const nav=[['Overview',Home],['Discover care',Search],['Appointments',CalendarCheck],['Messages',MessageCircle],['Payments',CreditCard],['Notifications',Bell],['Profile',Users]] as const;
   const appointments=[...(portal.appointments||[])].sort((a:any,b:any)=>{const now=Date.now(),aTime=new Date(a.starts_at).getTime(),bTime=new Date(b.starts_at).getTime(),aFuture=aTime>=now,bFuture=bTime>=now;if(aFuture!==bFuture)return aFuture?-1:1;return aFuture?aTime-bTime:bTime-aTime;});
   const payments=portal.payments||[],conversations=portal.conversations||[],messages=portal.messages||[],notifications=portal.notifications||[];
