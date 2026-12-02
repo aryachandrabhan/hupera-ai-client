@@ -430,7 +430,7 @@ function WorkspaceApp() {
             const response=await fetch('https://hupera-ai.hatchable.site/api/mobile-push-token',{
               method:'POST',
               headers:{'Content-Type':'application/json',Authorization:'Bearer '+currentSession},
-              body:JSON.stringify({token:tokenInfo.value,deviceName:'Hupera Android'})
+              body:JSON.stringify({token:tokenInfo.value,platform:Capacitor.getPlatform()==='ios'?'ios':'android',deviceName:Capacitor.getPlatform()==='ios'?'Hupera iOS':'Hupera Android'})
             });
             const result=await response.json().catch(()=>({}));
             if(!response.ok||result?.success!==true){
