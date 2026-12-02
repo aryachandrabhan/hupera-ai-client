@@ -14,26 +14,31 @@ permissions:
 
 jobs:
   load-test:
-    name: Ramp to 1000 active virtual users
+    name: 100 active users - shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - name: Check out test script
         uses: actions/checkout@v4
 
-      - name: Run k6 load test from GitHub-hosted runner
+      - name: Run k6 shard from GitHub-hosted runner
         uses: grafana/k6-action@v0.3.1
         with:
           filename: tests/load/hupera-1000-vus.js
         env:
           BASE_URL: https://hupera-ai.hatchable.site
           WORKSPACE_ID: d55b9614-1661-47e5-a69a-a5e0bd78529c
+          SHARD_VUS: 100
 
-      - name: Upload load-test summary
+      - name: Upload shard summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hupera-1000-user-capacity-summary
+          name: hupera-capacity-summary-shard-${{ matrix.shard }}
           path: capacity-summary.json
           if-no-files-found: ignore
           retention-days: 14
