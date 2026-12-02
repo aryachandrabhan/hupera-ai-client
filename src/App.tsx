@@ -7,7 +7,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Badge } from '@capawesome/capacitor-badge';
 import { Browser } from '@capacitor/browser';
-import { clearToken, getToken, exchangeMobileCode, sendOtp, verifyOtp, sendAdminSignupCode, completeAdminSignup, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, logoutPatient, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
+import { clearToken, getToken, sendOtp, verifyOtp, sendAdminSignupCode, completeAdminSignup, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, logoutPatient, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
 import {
   Activity, ArrowUpRight, Bell, Bot, CalendarCheck, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, CreditCard,
@@ -1349,9 +1349,6 @@ function App() {
   const [signupWebsite,setSignupWebsite]=useState('');
   const [signupDescription,setSignupDescription]=useState('');
 
-  const processingCode = useRef(false);
-  const callbackSucceeded = useRef(false);
-
   useEffect(() => {
     let mounted = true;
     let listener: { remove: () => Promise<void> } | null = null;
@@ -1359,7 +1356,7 @@ function App() {
     const handleAppUrl = async (url: string) => {
       try {
         const callback = new URL(url);
-
+        // Only payment callbacks may reopen the app; authentication always requires an explicit in-app sign-in.
         if (callback.protocol === 'hupera:' && callback.hostname === 'payment') {
           const orderId=callback.searchParams.get('order_id')||'';
           if(orderId){
@@ -1367,100 +1364,31 @@ function App() {
             window.dispatchEvent(new CustomEvent('hupera:cashfree-return',{detail:{orderId}}));
           }
           try { await Browser.close(); } catch {}
-          return;
         }
-        if (callback.protocol !== 'hupera:' || callback.hostname !== 'auth') return;
-
-        const code = callback.searchParams.get('code');
-        const callbackError = callback.searchParams.get('error');
-
-        if (callbackError) {
-          throw new Error(
-            callback.searchParams.get('error_description') ||
-            callbackError
-          );
-        }
-
-        if (!code || processingCode.current) return;
-
-        processingCode.current = true;
-
-        if (mounted) {
-          setLoading(true);
-          setError('');
-        }
-
-        // Exchange the one-time login code for the app session.
-        await exchangeMobileCode(code);
-
-        callbackSucceeded.current = true;
-
-        if (mounted) {
-          setAuthenticated(true);
-          setError('');
-        }
-
-        // Close the browser only after successful login.
-        try {
-          await Browser.close();
-        } catch {
-          // The browser may already have closed.
-        }
-      } catch (err) {
-        processingCode.current = false;
-
-        if (mounted) {
-          setAuthenticated(false);
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Mobile login failed. Please try again.'
-          );
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
+      } catch (err) { console.warn('Ignoring invalid Hupera app link',err); }
     };
 
     const initialize = async () => {
       try {
-        // Register the callback listener before checking the launch URL.
-        listener = await CapacitorApp.addListener(
-          'appUrlOpen',
-          ({ url }) => {
-            void handleAppUrl(url);
-          }
-        );
-
-        // Handle the case where Android launches the app directly
-        // through hupera://auth?code=...
+        listener = await CapacitorApp.addListener('appUrlOpen', ({ url }) => { void handleAppUrl(url); });
+        // Admin and Patient tokens are held in memory only. A new app process always starts signed out.
         const launch = await CapacitorApp.getLaunchUrl();
-
-        if (launch?.url) {
-          await handleAppUrl(launch.url);
-        }
-
-        // Mobile access tokens are memory-only. Every fresh app launch starts signed out.
-        if (mounted && !callbackSucceeded.current && !processingCode.current) {
+        if (launch?.url) await handleAppUrl(launch.url);
+        await Promise.all([clearToken(),logoutPatient()]);
+        if (mounted) {
           setAuthenticated(false);
           setPatientAuthenticated(false);
           setPatient(null);
         }
       } catch (err) {
-        if (mounted && !callbackSucceeded.current) {
+        if (mounted) {
           setAuthenticated(false);
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to check your login session.'
-          );
+          setPatientAuthenticated(false);
+          setPatient(null);
+          setError(err instanceof Error ? err.message : 'Unable to check your login session.');
         }
       } finally {
-        if (mounted) {
-          setChecking(false);
-        }
+        if (mounted) setChecking(false);
       }
     };
 
@@ -1470,10 +1398,8 @@ function App() {
         localStorage.removeItem('hupera_mobile_access_token');
         localStorage.removeItem('hupera_access_token');
       } catch {
-        // Secure device tokens are cleared above.
+        // Authentication tokens are memory-only and are never persisted on this device.
       }
-      processingCode.current = false;
-      callbackSucceeded.current = false;
       if (mounted) {
         setAuthenticated(false);
         setPatientAuthenticated(false);
