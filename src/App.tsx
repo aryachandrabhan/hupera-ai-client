@@ -1318,6 +1318,12 @@ function App() {
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'admin'|'patient'>(() => { try { return localStorage.getItem('hupera-healthcare-mode') === 'patient' ? 'patient' : 'admin'; } catch { return 'admin'; } });
   const [authView, setAuthView] = useState<'welcome'|'login'|'signup'>('welcome');
+  const [patientAuthenticated,setPatientAuthenticated]=useState(false);
+  const [patient,setPatient]=useState<any>(null);
+  const [patientEmail,setPatientEmail]=useState('');
+  const [patientChallengeId,setPatientChallengeId]=useState('');
+  const [patientOtp,setPatientOtp]=useState('');
+  const [patientAuthStep,setPatientAuthStep]=useState<'email'|'otp'>('email');
 
   const processingCode = useRef(false);
   const callbackSucceeded = useRef(false);
@@ -1414,14 +1420,25 @@ function App() {
 
         // Do not let an old token check overwrite a successful callback.
         if (!callbackSucceeded.current && !processingCode.current) {
-          const token = await getToken();
-
-          if (
-            mounted &&
-            !callbackSucceeded.current &&
-            !processingCode.current
-          ) {
-            setAuthenticated(!!token);
+          if (mode === 'patient') {
+            const patientToken = await getPatientToken();
+            if (patientToken) {
+              try {
+                const patientData = await getPatientPortal();
+                if (mounted) {
+                  setPatient(patientData.patient);
+                  setPatientAuthenticated(true);
+                }
+              } catch {
+                await clearPatientToken();
+                if (mounted) setPatientAuthenticated(false);
+              }
+            } else if (mounted) {
+              setPatientAuthenticated(false);
+            }
+          } else {
+            const token = await getToken();
+            if (mounted && !callbackSucceeded.current && !processingCode.current) setAuthenticated(!!token);
           }
         }
       } catch (err) {
@@ -1441,19 +1458,19 @@ function App() {
     };
 
     const logout = async () => {
-      await clearToken();
+      await Promise.all([clearToken(),clearPatientToken()]);
       try {
         localStorage.removeItem('hupera_mobile_access_token');
         localStorage.removeItem('hupera_access_token');
       } catch {
-        // Capacitor Preferences token is already cleared above.
+        // Secure device tokens are cleared above.
       }
-
       processingCode.current = false;
       callbackSucceeded.current = false;
-
       if (mounted) {
         setAuthenticated(false);
+        setPatientAuthenticated(false);
+        setPatient(null);
         setError('');
       }
     };
@@ -1475,17 +1492,25 @@ function App() {
   const handleLogin = async () => {
     setError('');
     setLoading(true);
-
     try {
-      await Browser.open({
-        url: 'https://hupera-ai.hatchable.site/api/hupera-mobile-sso'
-      });
+      if (mode === 'patient') {
+        if (patientAuthStep === 'email') {
+          const result = await sendPatientOtp(patientEmail);
+          setPatientChallengeId(result.challenge_id);
+          setPatientAuthStep('otp');
+          setError('A six-digit verification code has been sent to your email.');
+        } else {
+          const result = await verifyPatientOtp(patientEmail,patientChallengeId,patientOtp);
+          setPatient(result.patient);
+          setPatientAuthenticated(true);
+          setPatientOtp('');
+          setError('');
+        }
+        return;
+      }
+      await Browser.open({url:'https://hupera-ai.hatchable.site/api/hupera-mobile-sso'});
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to open secure login.'
-      );
+      setError(err instanceof Error?err.message:'Unable to continue securely. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -1493,9 +1518,10 @@ function App() {
 
   if (checking) return <main className="health-auth-shell"><div className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Hupera <span>Care</span></b><small>SECURE HEALTHCARE ACCESS</small></span></div><div className="health-auth-layout"><div className="health-auth-card"><span className="health-eyebrow">SECURE SESSION</span><h2>Preparing your experience</h2><p className="health-auth-sub">Checking your secure sign-in and loading your account.</p><div className="health-loading-track"><span/></div></div></div></main>;
 
-  if (authenticated) {
-    return mode === 'patient' ? <PatientPortal onLogout={() => window.dispatchEvent(new Event('hupera-logout'))} /> : <WorkspaceApp />;
+  if (patientAuthenticated && patient) {
+    return <PatientPortal patient={patient} onLogout={() => window.dispatchEvent(new Event('hupera-logout'))} />;
   }
+  if (authenticated) return <WorkspaceApp />;
 
   return (
     <main className="health-auth-shell"><div className="health-auth-glow glow-a"/><div className="health-auth-glow glow-b"/>
@@ -1505,8 +1531,9 @@ function App() {
         <h2>{authView==='welcome'?'Choose your experience':authView==='login'?'Welcome back':'Create your account'}</h2><p className="health-auth-sub">{authView==='welcome'?'Select how you want to use the healthcare platform.':authView==='login'?'Continue to your secure account sign in.':'Choose your account type to get started.'}</p>
         <div className="health-mode-options"><button className={mode==='admin'?'selected':''} onClick={()=>{setMode('admin');try{localStorage.setItem('hupera-healthcare-mode','admin')}catch{}}}><span className="health-mode-icon"><Activity size={20}/></span><span><b>Admin / Healthcare provider</b><small>Manage your hospital, clinic, doctors and appointments</small></span><span className="health-radio"/></button>
         <button className={mode==='patient'?'selected':''} onClick={()=>{setMode('patient');try{localStorage.setItem('hupera-healthcare-mode','patient')}catch{}}}><span className="health-mode-icon patient"><Users size={20}/></span><span><b>Patient / User</b><small>Discover providers and manage your care journey</small></span><span className="health-radio"/></button></div>
-        <button className="health-primary-action" onClick={()=>{setAuthView('login');void handleLogin();}} disabled={loading}>{loading?'Opening secure sign in…':mode==='admin'?'Continue as Admin':'Continue as Patient'} <ArrowUpRight size={17}/></button>
-        {mode==='patient'&&<p className="health-patient-note">Continue with secure sign-in. Your patient space is separate from the healthcare provider dashboard.</p>}
+        {mode==='patient'&&<div className="health-patient-auth-fields"><label>Email address<input type="email" value={patientEmail} onChange={e=>setPatientEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>{patientAuthStep==='otp'&&<label>6-digit verification code<input inputMode="numeric" maxLength={6} value={patientOtp} onChange={e=>setPatientOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter code from email" autoComplete="one-time-code"/></label>}</div>}
+        <button className="health-primary-action" onClick={()=>{setAuthView('login');void handleLogin();}} disabled={loading||(mode==='patient'&&(patientAuthStep==='email'?!patientEmail.trim():patientOtp.length!==6))}>{loading?'Please wait…':mode==='admin'?'Continue as Admin':patientAuthStep==='email'?'Send secure verification code':'Verify & enter Patient Space'} <ArrowUpRight size={17}/></button>
+        {mode==='patient'&&<><p className="health-patient-note">Patient sign-in is separate from Hupera business accounts. Your email is verified before personal records are shown.</p>{patientAuthStep==='otp'&&<button className="health-text-action" onClick={()=>{setPatientAuthStep('email');setPatientOtp('');setPatientChallengeId('');setError('');}}>Use a different email address</button>}</>}
         {authView==='login'&&mode==='admin'&&<button className="health-text-action" onClick={()=>setAuthView('signup')}>New healthcare provider? <b>Sign up</b></button>}
         {authView==='signup'&&<><div className="health-signup-note">Provider registration will use the secure Hupera onboarding flow for business profile, departments, doctors and appointment setup.</div><button className="health-text-action" onClick={()=>{setAuthView('login');void handleLogin();}}>Continue to secure provider registration <ArrowUpRight size={14}/></button></>}
         {error&&<p className="health-auth-error" role="alert">{error}</p>}<div className="health-auth-bottom"><span>Protected account access</span><span>Privacy-first experience</span></div></div></section>
