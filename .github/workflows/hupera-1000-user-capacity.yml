@@ -1,0 +1,44 @@
+name: Hupera 1000-user read-only capacity test
+
+on:
+  push:
+    branches:
+      - hupera-1000-user-capacity-test
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    name: 100 active users - shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - name: Check out test script
+        uses: actions/checkout@v4
+
+      - name: Run k6 shard from GitHub-hosted runner
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: tests/load/hupera-1000-vus.js
+        env:
+          BASE_URL: https://hupera-ai.hatchable.site
+          WORKSPACE_ID: d55b9614-1661-47e5-a69a-a5e0bd78529c
+          SHARD_VUS: 100
+
+      - name: Upload shard summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hupera-capacity-summary-shard-${{ matrix.shard }}
+          path: capacity-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
