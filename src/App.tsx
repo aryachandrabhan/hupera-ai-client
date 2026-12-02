@@ -1210,7 +1210,7 @@ function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:(
   const payments=portal.payments||[],conversations=portal.conversations||[],messages=portal.messages||[],notifications=portal.notifications||[];
   const refreshPortal=async()=>{
     setPortalError('');
-    try{const data=await getPatientPortal();setPortal(data);if(data.patient){setPatient(data.patient);setProfileDraft({full_name:data.patient.full_name||'',phone:data.patient.phone||'',address:data.patient.address||'',government_id_type:data.patient.government_id_type||'',government_id_last4:data.patient.government_id_last4||''});}}
+    try{const data=await getPatientPortal();setPortal(data);if(data.patient){setPatient(data.patient);setProfileDraft({full_name:data.patient.full_name||'',phone:data.patient.phone||'',address:data.patient.address||'',government_id_type:data.patient.government_id_type||'',government_id_last4:data.patient.government_id_last4||''});if(!String(data.patient.full_name||'').trim()||!String(data.patient.phone||'').trim())setSection('Profile');}}
     catch(error){setPortalError(error instanceof Error?error.message:'Could not refresh your patient account.');}
     finally{setPortalLoading(false);}
   };
