@@ -1249,13 +1249,13 @@ function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:(
     setActiveBookingId(booking.id);setSection('Messages');
   };
   const submitBooking=async()=>{
-    if(!selectedProvider||!bookingDraft.service_id||!bookingDraft.resource_id||!bookingDraft.starts_at||!bookingDraft.customer_name.trim()||!bookingDraft.customer_phone.trim()){setNotice('Complete your name, phone, department, specialist and appointment time.');return;}
+    if(!selectedProvider||!bookingDraft.service_id||!bookingDraft.resource_id||!bookingDraft.starts_at||!bookingDraft.customer_name.trim()||!bookingDraft.customer_phone.trim()||!String(patient.address||profileDraft.address||'').trim()){setNotice('Complete your name, mobile number and home address in Profile, then choose a department, specialist and appointment time.');setSection('Profile');return;}
     setBookingBusy(true);
     try{
       const result=await createPublicBooking(selectedProvider.workspace_id,{customer_name:bookingDraft.customer_name.trim(),customer_phone:bookingDraft.customer_phone.trim(),customer_email:patient.email,gender:bookingDraft.gender,starts_at:bookingDraft.starts_at,service_id:bookingDraft.service_id,resource_id:bookingDraft.resource_id,notes:bookingDraft.notes,whatsapp_opt_in:false});
       if(result.payment_required&&result.payment?.link_url){setNotice('Your slot is reserved temporarily. Complete payment to confirm the appointment.');try{await Browser.open({url:result.payment.link_url});}catch{setNotice('Your appointment was created, but the payment page could not open. You can continue from Payments.');}}
       else setNotice(result.message||'Your appointment request has been submitted.');
-      await postPatientPortalAction('update_profile',{full_name:bookingDraft.customer_name.trim(),phone:bookingDraft.customer_phone.trim()}).catch(()=>{});
+      await postPatientPortalAction('update_profile',{full_name:bookingDraft.customer_name.trim(),phone:bookingDraft.customer_phone.trim(),address:String(patient.address||profileDraft.address||'').trim()}).then(data=>setPatient(data.patient)).catch(()=>{});
       setSelectedProvider(null);setSection('Appointments');await refreshPortal();
     }catch(error){setNotice(error instanceof Error?error.message:'Could not submit your appointment. Please try again.');}
     finally{setBookingBusy(false);}
