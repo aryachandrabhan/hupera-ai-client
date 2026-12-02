@@ -2,7 +2,7 @@
 import { Preferences } from '@capacitor/preferences';
 
 const API_BASE = 'https://hupera-ai.hatchable.site/api';
-const TOKEN_KEY = 'hupera_mobile_access_token';
+let memoryAdminToken: string | null = null;
 
 type ApiResponse = {
   success?: boolean;
@@ -46,12 +46,11 @@ async function request<T extends ApiResponse>(
 }
 
 export async function getToken(): Promise<string | null> {
-  const result = await Preferences.get({ key: TOKEN_KEY });
-  return result.value;
+  return memoryAdminToken;
 }
 
 export async function clearToken(): Promise<void> {
-  await Preferences.remove({ key: TOKEN_KEY });
+  memoryAdminToken = null;
 }
 
 export async function sendOtp(email: string) {
@@ -96,10 +95,7 @@ export async function verifyOtp(
     throw new Error('Sign-in did not return a valid session.');
   }
 
-  await Preferences.set({
-    key: TOKEN_KEY,
-    value: result.accessToken
-  });
+  memoryAdminToken = result.accessToken;
 
   return result;
 }
@@ -158,13 +154,10 @@ export async function exchangeMobileCode(code: string): Promise<void> {
     throw new Error(data.error || 'Mobile login failed');
   }
 
-  await Preferences.set({
-    key: TOKEN_KEY,
-    value: data.accessToken,
-  });
+  memoryAdminToken = data.accessToken;
 }
 
-const PATIENT_TOKEN_KEY = 'hupera_patient_access_token';
+let memoryPatientToken: string | null = null;
 type PatientResponse = { success?: boolean; error?: string; [key:string]: unknown };
 async function patientRequest<T extends PatientResponse>(path:string,options:RequestInit={},authenticated=true):Promise<T>{
   const headers=new Headers(options.headers);headers.set('Content-Type','application/json');
@@ -174,8 +167,8 @@ async function patientRequest<T extends PatientResponse>(path:string,options:Req
   if(!response.ok){if(response.status===401&&authenticated)await clearPatientToken();throw new Error(data.error||'Patient service is temporarily unavailable.');}
   return data;
 }
-export async function getPatientToken():Promise<string|null>{const result=await Preferences.get({key:PATIENT_TOKEN_KEY});return result.value;}
-export async function clearPatientToken():Promise<void>{await Preferences.remove({key:PATIENT_TOKEN_KEY});}
+export async function getPatientToken():Promise<string|null>{return memoryPatientToken;}
+export async function clearPatientToken():Promise<void>{memoryPatientToken=null;}
 export async function logoutPatient():Promise<void>{
   const token=await getPatientToken();
   if(token){try{await patientRequest<any>('/patient-auth',{method:'POST',body:JSON.stringify({action:'logout'})});}catch{}}
@@ -187,7 +180,7 @@ export async function sendPatientOtp(email:string){
 export async function verifyPatientOtp(email:string,challengeId:string,otp:string){
   const result=await patientRequest<{success:boolean;access_token:string;patient:any;expires_in:number;error?:string}>('/patient-auth',{method:'POST',body:JSON.stringify({action:'verify_otp',email:email.trim().toLowerCase(),challenge_id:challengeId,otp:otp.trim()})},false);
   if(!result.access_token)throw new Error('Patient sign-in did not return a secure session.');
-  await Preferences.set({key:PATIENT_TOKEN_KEY,value:result.access_token});
+  memoryPatientToken=result.access_token;
   return result;
 }
 export async function getPatientPortal(){
