@@ -150,25 +150,6 @@ export async function createCashfreeSubscriptionOrder(cycle: 'monthly' | 'annual
   }, true);
 }
 
-export async function exchangeMobileCode(code: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/hupera-mobile-session`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code }),
-  });
-
-  const data = await response.json().catch(() => ({})) as {
-    accessToken?: string;
-    error?: string;
-  };
-
-  if (!response.ok || !data.accessToken) {
-    throw new Error(data.error || 'Mobile login failed');
-  }
-
-  memoryAdminToken = data.accessToken;
-}
-
 let memoryPatientToken: string | null = null;
 type PatientResponse = { success?: boolean; error?: string; [key:string]: unknown };
 async function patientRequest<T extends PatientResponse>(path:string,options:RequestInit={},authenticated=true):Promise<T>{
