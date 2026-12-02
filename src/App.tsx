@@ -1253,7 +1253,7 @@ function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:(
     setBookingBusy(true);
     try{
       const result=await createPublicBooking(selectedProvider.workspace_id,{customer_name:bookingDraft.customer_name.trim(),customer_phone:bookingDraft.customer_phone.trim(),customer_email:patient.email,gender:bookingDraft.gender,starts_at:bookingDraft.starts_at,service_id:bookingDraft.service_id,resource_id:bookingDraft.resource_id,notes:bookingDraft.notes,whatsapp_opt_in:false});
-      if(result.payment_required&&result.payment?.link_url){setNotice('Your slot is reserved temporarily. Complete payment to confirm the appointment.');await Browser.open({url:result.payment.link_url});}
+      if(result.payment_required&&result.payment?.link_url){setNotice('Your slot is reserved temporarily. Complete payment to confirm the appointment.');try{await Browser.open({url:result.payment.link_url});}catch{setNotice('Your appointment was created, but the payment page could not open. You can continue from Payments.');}}
       else setNotice(result.message||'Your appointment request has been submitted.');
       await postPatientPortalAction('update_profile',{full_name:bookingDraft.customer_name.trim(),phone:bookingDraft.customer_phone.trim()}).catch(()=>{});
       setSelectedProvider(null);setSection('Appointments');await refreshPortal();
