@@ -1196,7 +1196,8 @@ function PatientPortal({patient:initialPatient,onLogout}:{patient:any;onLogout:(
   const [actionBusy,setActionBusy]=useState('');
   const categories=['All','Hospitals','Dental clinics','Diagnostics','Eye care','Specialists'];
   const nav=[['Overview',Home],['Discover care',Search],['Appointments',CalendarCheck],['Messages',MessageCircle],['Payments',CreditCard],['Notifications',Bell],['Profile',Users]] as const;
-  const appointments=portal.appointments||[],payments=portal.payments||[],conversations=portal.conversations||[],messages=portal.messages||[],notifications=portal.notifications||[];
+  const appointments=[...(portal.appointments||[])].sort((a:any,b:any)=>{const now=Date.now(),aTime=new Date(a.starts_at).getTime(),bTime=new Date(b.starts_at).getTime(),aFuture=aTime>=now,bFuture=bTime>=now;if(aFuture!==bFuture)return aFuture?-1:1;return aFuture?aTime-bTime:bTime-aTime;});
+  const payments=portal.payments||[],conversations=portal.conversations||[],messages=portal.messages||[],notifications=portal.notifications||[];
   const refreshPortal=async()=>{
     setPortalError('');
     try{const data=await getPatientPortal();setPortal(data);if(data.patient){setPatient(data.patient);setProfileDraft({full_name:data.patient.full_name||'',phone:data.patient.phone||''});}}
