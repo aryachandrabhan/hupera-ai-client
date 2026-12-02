@@ -7,7 +7,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Badge } from '@capawesome/capacitor-badge';
 import { Browser } from '@capacitor/browser';
-import { clearToken, getToken, exchangeMobileCode, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder } from './huperaApi';
+import { clearToken, getToken, exchangeMobileCode, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, getPatientToken, clearPatientToken, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
 import {
   Activity, ArrowUpRight, Bell, Bot, CalendarCheck, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, CreditCard,
