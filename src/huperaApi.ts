@@ -163,3 +163,42 @@ export async function exchangeMobileCode(code: string): Promise<void> {
     value: data.accessToken,
   });
 }
+
+const PATIENT_TOKEN_KEY = 'hupera_patient_access_token';
+type PatientResponse = { success?: boolean; error?: string; [key:string]: unknown };
+async function patientRequest<T extends PatientResponse>(path:string,options:RequestInit={},authenticated=true):Promise<T>{
+  const headers=new Headers(options.headers);headers.set('Content-Type','application/json');
+  if(authenticated){const token=await getPatientToken();if(!token)throw new Error('Please sign in to your patient account.');headers.set('Authorization',`Bearer ${token}`);}
+  const response=await fetch(`${API_BASE}${path}`,{...options,headers});
+  const data=await response.json().catch(()=>({})) as T;
+  if(!response.ok){if(response.status===401&&authenticated)await clearPatientToken();throw new Error(data.error||'Patient service is temporarily unavailable.');}
+  return data;
+}
+export async function getPatientToken():Promise<string|null>{const result=await Preferences.get({key:PATIENT_TOKEN_KEY});return result.value;}
+export async function clearPatientToken():Promise<void>{await Preferences.remove({key:PATIENT_TOKEN_KEY});}
+export async function sendPatientOtp(email:string){
+  return patientRequest<{success:boolean;challenge_id:string;email:string;expires_in_seconds:number;resend_after_seconds:number;error?:string}>('/patient-auth',{method:'POST',body:JSON.stringify({action:'send_otp',email:email.trim().toLowerCase()})},false);
+}
+export async function verifyPatientOtp(email:string,challengeId:string,otp:string){
+  const result=await patientRequest<{success:boolean;access_token:string;patient:any;expires_in:number;error?:string}>('/patient-auth',{method:'POST',body:JSON.stringify({action:'verify_otp',email:email.trim().toLowerCase(),challenge_id:challengeId,otp:otp.trim()})},false);
+  if(!result.access_token)throw new Error('Patient sign-in did not return a secure session.');
+  await Preferences.set({key:PATIENT_TOKEN_KEY,value:result.access_token});
+  return result;
+}
+export async function getPatientPortal(){
+  return patientRequest<{success:boolean;patient:any;appointments:any[];payments:any[];conversations:any[];messages:any[];notifications:any[]}>('/patient-portal');
+}
+export async function postPatientPortalAction(action:string,payload:Record<string,unknown>={}){
+  return patientRequest<any>('/patient-portal',{method:'POST',body:JSON.stringify({action,...payload})});
+}
+export async function getPatientDirectory(q='',category='All'){
+  const query=new URLSearchParams();if(q.trim())query.set('q',q.trim());if(category&&category!=='All')query.set('category',category);
+  return patientRequest<{providers:any[]}>('/patient-directory?'+query.toString(),{},false);
+}
+export async function getPublicBooking(workspace:string,date='',serviceId='',resourceId=''){
+  const query=new URLSearchParams({workspace});if(date)query.set('date',date);if(serviceId)query.set('service_id',serviceId);if(resourceId)query.set('resource_id',resourceId);
+  return patientRequest<any>('/public-booking?'+query.toString(),{},false);
+}
+export async function createPublicBooking(workspace:string,payload:Record<string,unknown>){
+  return patientRequest<any>('/public-booking?workspace='+encodeURIComponent(workspace),{method:'POST',body:JSON.stringify(payload)},false);
+}
