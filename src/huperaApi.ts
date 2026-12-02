@@ -177,8 +177,9 @@ async function patientRequest<T extends PatientResponse>(path:string,options:Req
 export async function getPatientToken():Promise<string|null>{const result=await Preferences.get({key:PATIENT_TOKEN_KEY});return result.value;}
 export async function clearPatientToken():Promise<void>{await Preferences.remove({key:PATIENT_TOKEN_KEY});}
 export async function logoutPatient():Promise<void>{
-  try{await patientRequest<any>('/patient-auth',{method:'POST',body:JSON.stringify({action:'logout'})});}
-  finally{await clearPatientToken();}
+  const token=await getPatientToken();
+  if(token){try{await patientRequest<any>('/patient-auth',{method:'POST',body:JSON.stringify({action:'logout'})});}catch{}}
+  await clearPatientToken();
 }
 export async function sendPatientOtp(email:string){
   return patientRequest<{success:boolean;challenge_id:string;email:string;expires_in_seconds:number;resend_after_seconds:number;error?:string}>('/patient-auth',{method:'POST',body:JSON.stringify({action:'send_otp',email:email.trim().toLowerCase()})},false);
