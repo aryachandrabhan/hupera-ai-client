@@ -1163,7 +1163,6 @@ function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settin
 
 function PatientPortal({onLogout}:{onLogout:()=>void}) {
   const [section,setSection]=useState<'Overview'|'Appointments'|'Messages'|'Payments'|'Notifications'|'Profile'>('Overview');
-  const [query,setQuery]=useState('');
   const [category,setCategory]=useState('All');
   const [notice,setNotice]=useState('');
   const [mobileMenu,setMobileMenu]=useState(false);
