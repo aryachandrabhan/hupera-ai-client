@@ -1526,9 +1526,9 @@ function App() {
 
   return (
     <main className="health-auth-shell"><div className="health-auth-glow glow-a"/><div className="health-auth-glow glow-b"/>
-      <header className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Care<span>Sphere</span></b><small>HEALTHCARE, CONNECTED</small></span></header>
+      <header className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Hupera<span>Care</span></b><small>HEALTHCARE, CONNECTED</small></span></header>
       <section className="health-auth-layout"><div className="health-auth-story"><span className="health-eyebrow">A BETTER WAY TO ACCESS CARE</span><h1>Healthcare that<br/><em>moves with you.</em></h1><p>One connected destination for hospitals, dental clinics, doctors and the people who need them.</p><div className="health-feature-list"><div><span><ShieldCheck size={18}/></span><b>Trusted provider discovery</b></div><div><span><CalendarCheck size={18}/></span><b>Simpler appointment journeys</b></div><div><span><Users size={18}/></span><b>One platform, two experiences</b></div></div><div className="health-auth-caption">CARE, CONNECTED. BUILT AROUND YOU.</div></div>
-      <div className="health-auth-card"><div className="health-auth-card-top"><span className="health-eyebrow">WELCOME TO CARESPHERE</span><span className="health-secure"><ShieldCheck size={14}/> Secure access</span></div>
+      <div className="health-auth-card"><div className="health-auth-card-top"><span className="health-eyebrow">WELCOME TO HUPERA CARE</span><span className="health-secure"><ShieldCheck size={14}/> Secure access</span></div>
         <h2>{authView==='welcome'?'Choose your experience':authView==='login'?'Welcome back':'Create your account'}</h2><p className="health-auth-sub">{authView==='welcome'?'Select how you want to use the healthcare platform.':authView==='login'?'Continue to your secure account sign in.':'Choose your account type to get started.'}</p>
         <div className="health-mode-options"><button className={mode==='admin'?'selected':''} onClick={()=>{setMode('admin');try{localStorage.setItem('hupera-healthcare-mode','admin')}catch{}}}><span className="health-mode-icon"><Activity size={20}/></span><span><b>Admin / Healthcare provider</b><small>Manage your hospital, clinic, doctors and appointments</small></span><span className="health-radio"/></button>
         <button className={mode==='patient'?'selected':''} onClick={()=>{setMode('patient');try{localStorage.setItem('hupera-healthcare-mode','patient')}catch{}}}><span className="health-mode-icon patient"><Users size={20}/></span><span><b>Patient / User</b><small>Discover providers and manage your care journey</small></span><span className="health-radio"/></button></div>
@@ -1538,7 +1538,7 @@ function App() {
         {authView==='login'&&mode==='admin'&&<button className="health-text-action" onClick={()=>setAuthView('signup')}>New healthcare provider? <b>Sign up</b></button>}
         {authView==='signup'&&<><div className="health-signup-note">Provider registration will use the secure Hupera onboarding flow for business profile, departments, doctors and appointment setup.</div><button className="health-text-action" onClick={()=>{setAuthView('login');void handleLogin();}}>Continue to secure provider registration <ArrowUpRight size={14}/></button></>}
         {error&&<p className="health-auth-error" role="alert">{error}</p>}<div className="health-auth-bottom"><span>Protected account access</span><span>Privacy-first experience</span></div></div></section>
-      <footer className="health-auth-footer"><span>CareSphere · A unified healthcare platform</span><span>Android · iOS · Tablet</span></footer></main>
+      <footer className="health-auth-footer"><span>Hupera Care · A unified healthcare platform</span><span>Android · iOS · Tablet</span></footer></main>
   );
 }
 
