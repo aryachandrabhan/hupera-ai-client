@@ -7,7 +7,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Badge } from '@capawesome/capacitor-badge';
 import { Browser } from '@capacitor/browser';
-import { clearToken, getToken, exchangeMobileCode, sendOtp, verifyOtp, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, logoutPatient, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
+import { clearToken, getToken, exchangeMobileCode, sendOtp, verifyOtp, sendAdminSignupCode, completeAdminSignup, getHuperaResource, postHuperaAction, getCashfreeSubscription, createCashfreeSubscriptionOrder, logoutPatient, sendPatientOtp, verifyPatientOtp, getPatientPortal, getPatientDirectory, getPublicBooking, createPublicBooking, postPatientPortalAction } from './huperaApi';
 import {
   Activity, ArrowUpRight, Bell, Bot, CalendarCheck, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, CreditCard,
@@ -1341,6 +1341,13 @@ function App() {
   const [adminChallengeId,setAdminChallengeId]=useState('');
   const [adminOtp,setAdminOtp]=useState('');
   const [adminAuthStep,setAdminAuthStep]=useState<'email'|'otp'>('email');
+  const [signupStep,setSignupStep]=useState<'details'|'otp'>('details');
+  const [signupOwnerName,setSignupOwnerName]=useState('');
+  const [signupBusinessName,setSignupBusinessName]=useState('');
+  const [signupIndustry,setSignupIndustry]=useState('hospital');
+  const [signupPhone,setSignupPhone]=useState('');
+  const [signupWebsite,setSignupWebsite]=useState('');
+  const [signupDescription,setSignupDescription]=useState('');
 
   const processingCode = useRef(false);
   const callbackSucceeded = useRef(false);
@@ -1526,6 +1533,22 @@ function App() {
     }
   };
 
+  const handleSignup = async () => {
+    setError('');setLoading(true);
+    try {
+      if(signupStep==='details'){
+        if(!signupOwnerName.trim()||!signupBusinessName.trim()||!adminEmail.trim()||!signupPhone.trim())throw new Error('Enter your name, business name, email and mobile number.');
+        const result=await sendAdminSignupCode(adminEmail);
+        setAdminChallengeId(result.challengeId);setSignupStep('otp');
+        setError('Verification code sent. Enter it to create your provider workspace.');
+      }else{
+        const result=await completeAdminSignup({email:adminEmail,challengeId:adminChallengeId,otp:adminOtp,ownerName:signupOwnerName,businessName:signupBusinessName,industry:signupIndustry,businessPhone:signupPhone,website:signupWebsite,description:signupDescription});
+        setAuthenticated(true);setAdminOtp('');setError('');
+      }
+    }catch(err){setError(err instanceof Error?err.message:'Provider registration failed. Please try again.');}
+    finally{setLoading(false);}
+  };
+
   if (checking) return <main className="health-auth-shell"><div className="health-auth-brand"><span className="health-brand-mark"><Stethoscope size={22}/></span><span><b>Hupera <span>Care</span></b><small>SECURE HEALTHCARE ACCESS</small></span></div><div className="health-auth-layout"><div className="health-auth-card"><span className="health-eyebrow">SECURE SESSION</span><h2>Preparing your experience</h2><p className="health-auth-sub">Checking your secure sign-in and loading your account.</p><div className="health-loading-track"><span/></div></div></div></main>;
 
   if (patientAuthenticated && patient) {
@@ -1542,12 +1565,13 @@ function App() {
         <div className="health-mode-options"><button className={mode==='admin'?'selected':''} onClick={()=>{setMode('admin');try{localStorage.setItem('hupera-healthcare-mode','admin')}catch{}}}><span className="health-mode-icon"><Activity size={20}/></span><span><b>Admin / Healthcare provider</b><small>Manage your hospital, clinic, doctors and appointments</small></span><span className="health-radio"/></button>
         <button className={mode==='patient'?'selected':''} onClick={()=>{setMode('patient');try{localStorage.setItem('hupera-healthcare-mode','patient')}catch{}}}><span className="health-mode-icon patient"><Users size={20}/></span><span><b>Patient / User</b><small>Discover providers and manage your care journey</small></span><span className="health-radio"/></button></div>
         {mode==='patient'&&<div className="health-patient-auth-fields"><label>Email address<input type="email" value={patientEmail} onChange={e=>setPatientEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>{patientAuthStep==='otp'&&<label>6-digit verification code<input inputMode="numeric" maxLength={6} value={patientOtp} onChange={e=>setPatientOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter code from email" autoComplete="one-time-code"/></label>}</div>}
-        {mode==='admin'&&<div className="health-patient-auth-fields"><label>Hupera account email<input type="email" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="you@business.com" autoComplete="username"/></label>{adminAuthStep==='otp'&&<label>6-digit verification code<input inputMode="numeric" maxLength={6} value={adminOtp} onChange={e=>setAdminOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter code from Hupera email" autoComplete="one-time-code"/></label>}</div>}
-        <button className="health-primary-action" onClick={()=>{setAuthView('login');void handleLogin();}} disabled={loading||(mode==='patient'&&(patientAuthStep==='email'?!patientEmail.trim():patientOtp.length!==6))||(mode==='admin'&&(adminAuthStep==='email'?!adminEmail.trim():adminOtp.length!==6))}>{loading?'Please wait…':mode==='admin'?(adminAuthStep==='email'?'Send Hupera sign-in code':'Verify & enter Admin workspace'):patientAuthStep==='email'?'Send secure verification code':'Verify & enter Patient Space'} <ArrowUpRight size={17}/></button>
+        {mode==='admin'&&authView!=='signup'&&<div className="health-patient-auth-fields"><label>Hupera account email<input type="email" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="you@business.com" autoComplete="username"/></label>{adminAuthStep==='otp'&&<label>6-digit verification code<input inputMode="numeric" maxLength={6} value={adminOtp} onChange={e=>setAdminOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter code from Hupera email" autoComplete="one-time-code"/></label>}</div>}
+        {mode==='admin'&&authView==='signup'&&<div className="health-patient-auth-fields"><label>Owner / contact name<input value={signupOwnerName} onChange={e=>setSignupOwnerName(e.target.value)} placeholder="Your full name"/></label><label>Business / provider name<input value={signupBusinessName} onChange={e=>setSignupBusinessName(e.target.value)} placeholder="Hospital, clinic or business name"/></label><label>Business category<select value={signupIndustry} onChange={e=>setSignupIndustry(e.target.value)}><option value="hospital">Hospital</option><option value="clinic">Clinic</option><option value="dental_clinic">Dental clinic</option><option value="diagnostics">Diagnostics</option><option value="eye_care">Eye care</option><option value="legal">Legal / Advocate</option><option value="professional">Business & professional</option><option value="wellness">Beauty & wellness</option><option value="education">Education & coaching</option><option value="home_services">Home services</option><option value="other">Other</option></select></label><label>Mobile number<input type="tel" value={signupPhone} onChange={e=>setSignupPhone(e.target.value)} placeholder="+91 mobile number"/></label><label>Email address<input type="email" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="you@business.com" autoComplete="email"/></label>{signupStep==='details'&&<><label>Website (optional)<input value={signupWebsite} onChange={e=>setSignupWebsite(e.target.value)} placeholder="https://"/></label><label>Short business description (optional)<textarea rows={2} value={signupDescription} onChange={e=>setSignupDescription(e.target.value)} placeholder="What services do you provide?"/></label></>}{signupStep==='otp'&&<label>6-digit email verification code<input inputMode="numeric" maxLength={6} value={adminOtp} onChange={e=>setAdminOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter verification code" autoComplete="one-time-code"/></label>}</div>}
+        <button className="health-primary-action" onClick={()=>{if(mode==='admin'&&authView==='signup'){void handleSignup();}else{setAuthView('login');void handleLogin();}}} disabled={loading||(mode==='patient'&&(patientAuthStep==='email'?!patientEmail.trim():patientOtp.length!==6))||(mode==='admin'&&authView==='signup'?(signupStep==='details'?(!signupOwnerName.trim()||!signupBusinessName.trim()||!adminEmail.trim()||!signupPhone.trim()):adminOtp.length!==6):(mode==='admin'&&(adminAuthStep==='email'?!adminEmail.trim():adminOtp.length!==6)))}>{loading?'Please wait…':mode==='admin'&&authView==='signup'?(signupStep==='details'?'Send registration code':'Create provider workspace'):mode==='admin'?(adminAuthStep==='email'?'Send Hupera sign-in code':'Verify & enter Admin workspace'):patientAuthStep==='email'?'Send secure verification code':'Verify & enter Patient Space'} <ArrowUpRight size={17}/></button>
         {mode==='patient'&&<><p className="health-patient-note">Patient sign-in is separate from Hupera business accounts. Your email is verified before personal records are shown.</p>{patientAuthStep==='otp'&&<button className="health-text-action" onClick={()=>{setPatientAuthStep('email');setPatientOtp('');setPatientChallengeId('');setError('');}}>Use a different email address</button>}</>}
         {mode==='admin'&&<><p className="health-patient-note">Use the same Hupera account you use on the website. Your hospital workspace, settings and appointments sync automatically.</p>{adminAuthStep==='otp'&&<button className="health-text-action" onClick={()=>{setAdminAuthStep('email');setAdminOtp('');setAdminChallengeId('');setError('');}}>Use a different Hupera account</button>}</>}
         {authView==='login'&&mode==='admin'&&<button className="health-text-action" onClick={()=>setAuthView('signup')}>New healthcare provider? <b>Sign up</b></button>}
-        {authView==='signup'&&<><div className="health-signup-note">Provider registration will use the secure Hupera onboarding flow for business profile, departments, doctors and appointment setup.</div><button className="health-text-action" onClick={()=>{setAuthView('login');void handleLogin();}}>Continue to secure provider registration <ArrowUpRight size={14}/></button></>}
+        {authView==='signup'&&<><p className="health-patient-note">Create your workspace once. You can add departments, doctors, services, schedules, payments and team members after sign-in.</p><button className="health-text-action" onClick={()=>{setAuthView('login');setSignupStep('details');setAdminOtp('');setAdminChallengeId('');setError('');}}>Already registered? <b>Sign in</b></button></>}
         {error&&<p className="health-auth-error" role="alert">{error}</p>}<div className="health-auth-bottom"><span>Protected account access</span><span>Privacy-first experience</span></div></div></section>
       <footer className="health-auth-footer"><span>Hupera Care · A unified healthcare platform</span><span>Android · iOS · Tablet</span></footer></main>
   );
