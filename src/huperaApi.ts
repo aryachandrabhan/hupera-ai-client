@@ -1,6 +1,4 @@
 
-import { Preferences } from '@capacitor/preferences';
-
 const API_BASE = 'https://hupera-ai.hatchable.site/api';
 let memoryAdminToken: string | null = null;
 
