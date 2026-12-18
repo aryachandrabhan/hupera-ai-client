@@ -1,0 +1,454 @@
+{
+  "project": "Hupera AI Android Client",
+  "repository": "https://github.com/aryachandrabhan/hupera-ai-client",
+  "branch": "main",
+  "backup_created": "2026-12-18",
+  "source_inventory": {
+    "git_tree_sha": "80362e09266bcc84f98361045e5a00cf0cd9de21",
+    "entries": 136,
+    "files": 85,
+    "directories": 51
+  },
+  "contents": [
+    "React + Vite application source",
+    "Capacitor configuration",
+    "Android native project and resources",
+    "GitHub Actions Android build workflow",
+    "Dependency lockfile and build configuration"
+  ],
+  "checks": {
+    "secret_filename_scan": "No .env, keystore, google-services.json or obvious service-account/credential filenames found in tracked tree.",
+    "source_snapshot": "Existing main branch retained; manifest records the exact source tree SHA."
+  },
+  "exclusions": [
+    "Runtime secrets and signing credentials are not included in the repository manifest.",
+    "Live backend database/customer records are not part of the Android source repository."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/android-build.yml",
+      "sha": "5928f0975712c76b14647b6bc805a68b0c967e2d",
+      "size": 4939
+    },
+    {
+      "path": ".gitignore",
+      "sha": "48354a3dfc4ad41c5c7af1451315d335cda7d611",
+      "size": 1824
+    },
+    {
+      "path": ".oxlintrc.json",
+      "sha": "6fa991dad24b57eb19c9cefba8ea12fd1870ed07",
+      "size": 245
+    },
+    {
+      "path": "README.md",
+      "sha": "ce930630f08822192ab29c4c3e80cc13be93dee1",
+      "size": 18
+    },
+    {
+      "path": "android/.gitignore",
+      "sha": "48354a3dfc4ad41c5c7af1451315d335cda7d611",
+      "size": 1824
+    },
+    {
+      "path": "android/.idea/.gitignore",
+      "sha": "26d33521af10bcc7fd8cea344038eaaeb78d0ef5",
+      "size": 47
+    },
+    {
+      "path": "android/.idea/AndroidProjectSystem.xml",
+      "sha": "4a53bee8cb948a6e677a1a320d0ecfbe26d4062e",
+      "size": 212
+    },
+    {
+      "path": "android/.idea/migrations.xml",
+      "sha": "f8051a6f973e69a86e6f07f1a1c87f17a31c7235",
+      "size": 254
+    },
+    {
+      "path": "android/.idea/misc.xml",
+      "sha": "3aec57f90f617dab56219a7c92d285bab983121c",
+      "size": 357
+    },
+    {
+      "path": "android/app/.gitignore",
+      "sha": "043df802a29f1f386a23cba600c84be8eee2a0c6",
+      "size": 26
+    },
+    {
+      "path": "android/app/build.gradle",
+      "sha": "bc5caf0c8a3b7494e4b43a0fe8984b583edc3fe4",
+      "size": 2140
+    },
+    {
+      "path": "android/app/capacitor.build.gradle",
+      "sha": "bbfb44fad11c913927ea1a9851a85b82bbd9814a",
+      "size": 370
+    },
+    {
+      "path": "android/app/proguard-rules.pro",
+      "sha": "f1b424510da51fd82143bc74a0a801ae5a1e2fcd",
+      "size": 751
+    },
+    {
+      "path": "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
+      "sha": "f2c2217efa5a746f23ea722450a40fe0ca3db099",
+      "size": 774
+    },
+    {
+      "path": "android/app/src/main/AndroidManifest.xml",
+      "sha": "cf5b8d5d9520d1931c810736f6078fca89ab3a99",
+      "size": 2808
+    },
+    {
+      "path": "android/app/src/main/java/com/hupera/ai/client/FileExporterPlugin.java",
+      "sha": "95c3d336c23a8b012e9bcd514fb1ffd71b821a66",
+      "size": 8715
+    },
+    {
+      "path": "android/app/src/main/java/com/hupera/ai/client/MainActivity.java",
+      "sha": "6b4f94ba423f686358f5bafb687aaf7e470f25a7",
+      "size": 320
+    },
+    {
+      "path": "android/app/src/main/res/drawable-land-hdpi/splash.png",
+      "sha": "e31573b4fc93e60d171f4046c0220e1463075d9e",
+      "size": 7705
+    },
+    {
+      "path": "android/app/src/main/res/drawable-land-mdpi/splash.png",
+      "sha": "f7a64923ea1a0565d25fa139c176d6bf42184e48",
+      "size": 4040
+    },
+    {
+      "path": "android/app/src/main/res/drawable-land-xhdpi/splash.png",
+      "sha": "807725501bdd92e94e51e7b2b0006f69e0083a0b",
+      "size": 9251
+    },
+    {
+      "path": "android/app/src/main/res/drawable-land-xxhdpi/splash.png",
+      "sha": "14c6c8fe39fcd51a0414866ad28cbe8ff3acb060",
+      "size": 13984
+    },
+    {
+      "path": "android/app/src/main/res/drawable-land-xxxhdpi/splash.png",
+      "sha": "244ca2506dbe0fd8f6a05520ac7d1a629ea81438",
+      "size": 17683
+    },
+    {
+      "path": "android/app/src/main/res/drawable-port-hdpi/splash.png",
+      "sha": "74faaa583c8221c27a8cb822c3fbe218bafa3299",
+      "size": 7934
+    },
+    {
+      "path": "android/app/src/main/res/drawable-port-mdpi/splash.png",
+      "sha": "e944f4ad4e1ca1c8cf9a87b366acc01c4e5c1616",
+      "size": 4096
+    },
+    {
+      "path": "android/app/src/main/res/drawable-port-xhdpi/splash.png",
+      "sha": "564a82ff954aec267492467c0169a270c4e8fea9",
+      "size": 9875
+    },
+    {
+      "path": "android/app/src/main/res/drawable-port-xxhdpi/splash.png",
+      "sha": "bfabe6871a17a5e95b78fb30d49b7d2b4d2fe4c0",
+      "size": 13346
+    },
+    {
+      "path": "android/app/src/main/res/drawable-port-xxxhdpi/splash.png",
+      "sha": "6929071268eb03ee0f088142b6523566b78550e2",
+      "size": 17489
+    },
+    {
+      "path": "android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml",
+      "sha": "c7bd21dbd86990cde81fea8abd3bf904b4546749",
+      "size": 1880
+    },
+    {
+      "path": "android/app/src/main/res/drawable/ic_launcher_background.xml",
+      "sha": "d5fccc538c179838bfdce779c26eebb4fa0b5ce9",
+      "size": 5606
+    },
+    {
+      "path": "android/app/src/main/res/drawable/splash.png",
+      "sha": "f7a64923ea1a0565d25fa139c176d6bf42184e48",
+      "size": 4040
+    },
+    {
+      "path": "android/app/src/main/res/layout/activity_main.xml",
+      "sha": "b5ad1387011da0894cc1d91f44f3bd77f5403f5d",
+      "size": 535
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha": "036d09bc5fd523323794379703c4a111d1e28a04",
+      "size": 265
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha": "036d09bc5fd523323794379703c4a111d1e28a04",
+      "size": 265
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "sha": "c023e50595074292c7361183a64de08cf9686c9c",
+      "size": 2786
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+      "sha": "2127973b2d318df7085734d236d0ec649a2b0292",
+      "size": 3450
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+      "sha": "b441f37d6a2a58cfdda841fbc8148a474a4ece3f",
+      "size": 4341
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "sha": "72905b854cb4d39e8717090424302e370239a08e",
+      "size": 1869
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+      "sha": "8ed0605c27c764f865674ab0b14c859a1ba29ce6",
+      "size": 2110
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+      "sha": "9502e47a2c575c50c925b987f397bc5244c57b90",
+      "size": 2725
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "sha": "4d1e077104cd61e6a4c3707e87363b523077245a",
+      "size": 3981
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+      "sha": "df0f15880bee46332dfc6622583215194f948b0f",
+      "size": 5036
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+      "sha": "853db043d8a21a3f2429bb521e373e8b1d39cacd",
+      "size": 6593
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "sha": "6cdf97c1196d48e9833487ff6de7c4cfc4e1232d",
+      "size": 6644
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+      "sha": "2960cbb6104b915c84760f889deed9bff2b3e17a",
+      "size": 9793
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "sha": "8e3093a86fffb4d02383785a46189822142d5607",
+      "size": 10455
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "sha": "46de6e255a95abb68a915d7cb45776d890768922",
+      "size": 9441
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "sha": "d2ea9abed395c5fb38369a54896c51c8e8bdff72",
+      "size": 15529
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "sha": "a40d73e9c68ea638c28c7b13e4bcd1e179a3a102",
+      "size": 15916
+    },
+    {
+      "path": "android/app/src/main/res/values/ic_launcher_background.xml",
+      "sha": "c5d5899fdf0a1b144bf341b29e0c66ba50bbcedd",
+      "size": 120
+    },
+    {
+      "path": "android/app/src/main/res/values/strings.xml",
+      "sha": "3019201ec7a3955be0b8773ba312e682fa1d02e5",
+      "size": 298
+    },
+    {
+      "path": "android/app/src/main/res/values/styles.xml",
+      "sha": "be874e54a4a64059503427dbefeabcee2989549d",
+      "size": 823
+    },
+    {
+      "path": "android/app/src/main/res/xml/file_paths.xml",
+      "sha": "bd0c4d80d0473953333d5adb0d38ac713d0d648b",
+      "size": 213
+    },
+    {
+      "path": "android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
+      "sha": "0297327842dfa194b316aec9730bb3c7349b7282",
+      "size": 402
+    },
+    {
+      "path": "android/build.gradle",
+      "sha": "f8f0e43b6d57dca414ad5c0683621397a4ed3c72",
+      "size": 637
+    },
+    {
+      "path": "android/capacitor.settings.gradle",
+      "sha": "9a5fa872e75f3ac9cb82951943ec4ce0ba50005e",
+      "size": 207
+    },
+    {
+      "path": "android/gradle.properties",
+      "sha": "2e87c52f83c298527b1d1c747d496227dc0c6e71",
+      "size": 987
+    },
+    {
+      "path": "android/gradle/wrapper/gradle-wrapper.jar",
+      "sha": "1b33c55baabb587c669f562ae36f953de2481846",
+      "size": 43764
+    },
+    {
+      "path": "android/gradle/wrapper/gradle-wrapper.properties",
+      "sha": "7705927e949fdfbe2bfa90ef9d397e6057ccf104",
+      "size": 253
+    },
+    {
+      "path": "android/gradlew",
+      "sha": "23d15a9367071145e9c79bb4ddf879d1fbe78b5d",
+      "size": 8733
+    },
+    {
+      "path": "android/gradlew.bat",
+      "sha": "db3a6ac207e507b0bc1635a9f2c18d3b174e682e",
+      "size": 2843
+    },
+    {
+      "path": "android/settings.gradle",
+      "sha": "3b4431d7724bd82d1aeb2ce59e7a0504b8869f81",
+      "size": 208
+    },
+    {
+      "path": "android/variables.gradle",
+      "sha": "ee4ba41c46f546910a153b2938cad859cd7cd86e",
+      "size": 498
+    },
+    {
+      "path": "capacitor.config.ts",
+      "sha": "885386d13f487c6b1b535fc8a37c61ab8b44f948",
+      "size": 191
+    },
+    {
+      "path": "index.html",
+      "sha": "ccf2906615f193def08f078bedae5f9b1f99a518",
+      "size": 428
+    },
+    {
+      "path": "package-lock.json",
+      "sha": "fc962ec75e51ae7c3372d23a8a7be68bea1c64b1",
+      "size": 101260
+    },
+    {
+      "path": "package.json",
+      "sha": "6d1478f4bc68c1c7b951e622938d5fb0085d0e7d",
+      "size": 958
+    },
+    {
+      "path": "public/favicon.svg",
+      "sha": "6893eb13237060adc0c968a690149a49faa2d7d3",
+      "size": 9522
+    },
+    {
+      "path": "public/icons.svg",
+      "sha": "e9522193d9f796a9748e9ad8c952a5df73c87db9",
+      "size": 5031
+    },
+    {
+      "path": "src/App.css",
+      "sha": "f52eec23b623702b5758d099372b5e69943cf1b5",
+      "size": 23671
+    },
+    {
+      "path": "src/App.tsx",
+      "sha": "eb73b0af33dbad76222dbb0a252ef64fc540522c",
+      "size": 127663
+    },
+    {
+      "path": "src/hero.png",
+      "sha": "02251f4b956c55af2d76fd0788124d7eee2b45eb",
+      "size": 13057
+    },
+    {
+      "path": "src/huperaApi.ts",
+      "sha": "8bce0859345501b4bf8938ea156433104fc98c5c",
+      "size": 4285
+    },
+    {
+      "path": "src/index.css",
+      "sha": "5fb33130220482ba51683f2f43660cca10f174d9",
+      "size": 2169
+    },
+    {
+      "path": "src/main.tsx",
+      "sha": "748072284ed06dbac5939106389f1e7d6945237a",
+      "size": 930
+    },
+    {
+      "path": "src/main/AndroidManifest.xml",
+      "sha": "49d1e8a02e5afff8eeed13ac994b203e87095a67",
+      "size": 1927
+    },
+    {
+      "path": "src/main/java/.gitkeep",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0
+    },
+    {
+      "path": "src/main/res/.gitkeep",
+      "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+      "size": 1
+    },
+    {
+      "path": "src/react.svg",
+      "sha": "6c87de9bb3358469122cc991d5cf578927246184",
+      "size": 4126
+    },
+    {
+      "path": "src/reportExports.ts",
+      "sha": "5eff5f0b0cc1a473a34fd0a58c10abc9a2d0a2da",
+      "size": 6570
+    },
+    {
+      "path": "src/styles.css",
+      "sha": "7d97e33f7a5b8f6597aab84ee73ab0638591ac5d",
+      "size": 74856
+    },
+    {
+      "path": "src/vite.svg",
+      "sha": "5101b674df391399da71c767aa5c976426c9dc7a",
+      "size": 8709
+    },
+    {
+      "path": "tsconfig.app.json",
+      "sha": "6830b6f759f55aec32f0a2fd367ee63cf68db8b7",
+      "size": 655
+    },
+    {
+      "path": "tsconfig.json",
+      "sha": "1ffef600d959ec9e396d5a260bd3f5b927b2cef8",
+      "size": 119
+    },
+    {
+      "path": "tsconfig.node.json",
+      "sha": "8455dcbc2c947322adef8783a42741878edaea9c",
+      "size": 558
+    },
+    {
+      "path": "vite.config.ts",
+      "sha": "9982072c14949379a05b48f656856691a6f0ab86",
+      "size": 161
+    }
+  ]
+}
