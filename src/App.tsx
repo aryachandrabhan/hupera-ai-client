@@ -1091,7 +1091,7 @@ function WhatsAppSetupGuide() {
         <div className="wa-segment"><button className={device==='mobile'?'active':''} onClick={()=>setDevice('mobile')}><Smartphone size={14}/> Mobile</button><button className={device==='desktop'?'active':''} onClick={()=>setDevice('desktop')}><Monitor size={14}/> Desktop</button></div>
       </div>
     </div>
-    <div className="wa-onboard-progress"><div><b>{hi?'चरण':'Step'} {step+1} <span>/ 18</span></b><small>{hi?'लगभग 3–5 मिनट पढ़ने का समय':'A guided walkthrough — take your time'}</small></div><div className="wa-progress-track"><i style={{width:((step+1)/20*100)+'%'}}/></div></div>
+    <div className="wa-onboard-progress"><div><b>{hi?'चरण':'Step'} {step+1} <span>/ 20</span></b><small>{hi?'लगभग 3–5 मिनट पढ़ने का समय':'A guided walkthrough — take your time'}</small></div><div className="wa-progress-track"><i style={{width:((step+1)/20*100)+'%'}}/></div></div>
     <div className="wa-step-layout">
       <aside className="wa-step-index"><b>{hi?'पूरी प्रक्रिया':'Your setup journey'}</b>{whatsappGuideSteps.map((s,i)=><button key={i} className={i===step?'active':i<step?'done':''} onClick={()=>setStep(i)}><span>{i<step?<Check size={13}/>:i+1}</span><small>{hi?s.hi:s.en}</small></button>)}</aside>
       <article className="wa-step-card">
