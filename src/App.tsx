@@ -119,7 +119,7 @@ function WorkspaceApp() {
   // Theme preference is saved on this device/browser.
   const [theme,setTheme]=useState<'light'|'dark'>(() => {
     try {
-      return localStorage.getItem('hupera-theme') === 'dark' ? 'dark' : 'light';
+      return localStorage.getItem('hupera-theme') === 'light' ? 'light' : 'dark';
     } catch {
       return 'light';
     }
