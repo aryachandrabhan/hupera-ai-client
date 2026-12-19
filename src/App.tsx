@@ -13,7 +13,10 @@ import {
   Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, CreditCard,
   Download, Home, MessageCircle, Plus, Search, Send, Settings,
   ShieldCheck, Stethoscope, TrendingDown, TrendingUp,
-  X, RefreshCw, Users, FileText, Sun, Moon, LogOut
+  X, RefreshCw, Users, FileText, Sun, Moon, LogOut,
+  ChevronLeft, ExternalLink, Smartphone, Monitor, Building2,
+  KeyRound, LockKeyhole, QrCode, ClipboardCheck, ArrowRight,
+  CircleHelp, Globe2, ShieldAlert
 } from 'lucide-react';
 import './styles.css';
 import { exportReportCsv, exportReportPdf, exportReportPng, type ReportExportSection } from './reportExports';
@@ -116,7 +119,7 @@ function WorkspaceApp() {
   // Theme preference is saved on this device/browser.
   const [theme,setTheme]=useState<'light'|'dark'>(() => {
     try {
-      return localStorage.getItem('hupera-theme') === 'dark' ? 'dark' : 'light';
+      return localStorage.getItem('hupera-theme') === 'light' ? 'light' : 'dark';
     } catch {
       return 'light';
     }
@@ -1045,6 +1048,69 @@ function Reports({period,setPeriod,reports,onNotify}:{period:string;setPeriod:(s
   </section>;
 }
 
+
+const whatsappGuideSteps = [
+  {icon:Smartphone,en:"Keep your current WhatsApp Business number ready",hi:"अपना मौजूदा WhatsApp Business नंबर तैयार रखें",bodyEn:"Use the number already active in the WhatsApp Business app. Keep that phone switched on, connected to the internet, and nearby. Do not uninstall WhatsApp Business.",bodyHi:"वही नंबर इस्तेमाल करें जो अभी WhatsApp Business App में चल रहा है। फोन चालू और इंटरनेट से जुड़ा रखें। WhatsApp Business को uninstall न करें।",tipEn:"You do not need to buy a new SIM for eligible Coexistence.",tipHi:"Eligible Coexistence के लिए नया SIM खरीदने की जरूरत नहीं है।"},
+  {icon:Globe2,en:"Know which Facebook account to use",hi:"कौन-सा Facebook account इस्तेमाल करना है",bodyEn:"Use the client's own personal Facebook profile that has Admin or Full Control access to the client's Meta Business Portfolio. This is a Facebook login — not Gmail, not the WhatsApp phone number, and not a Hupera account.",bodyHi:"Client का अपना personal Facebook profile इस्तेमाल करें, जिसके पास उसके Meta Business Portfolio का Admin या Full Control access हो। यह Facebook login है — Gmail, WhatsApp नंबर या Hupera login नहीं।",tipEn:"Do not create a duplicate Facebook profile just for this setup.",tipHi:"सिर्फ इस setup के लिए नया या duplicate Facebook profile न बनाएँ।"},
+  {icon:KeyRound,en:"Sign in to Facebook when Meta asks",hi:"Meta पूछे तो Facebook में login करें",bodyEn:"Meta opens its secure Facebook login window or tab. Enter the client's Facebook email/phone and password on the official facebook.com domain. If the correct Facebook profile is already signed in, Meta may skip this screen.",bodyHi:"Meta की secure Facebook login window या tab खुलेगी। Official facebook.com domain पर client का Facebook email/phone और password डालें। सही Facebook profile पहले से login है तो यह screen skip हो सकती है।",tipEn:"Never enter a Facebook password or OTP inside Hupera. Hupera staff should never ask for it.",tipHi:"Facebook password या OTP Hupera में न डालें। Hupera की team आपसे यह नहीं माँगेगी।"},
+  {icon:Globe2,en:"Return to the Hupera connection flow",hi:"Hupera के connection flow पर वापस आएँ",bodyEn:"In Hupera, open Integrations → WhatsApp → Connect existing WhatsApp. Read the short explanation and start the secure Meta connection. Keep the Hupera page open while Meta is working.",bodyHi:"Hupera में Integrations → WhatsApp → Connect existing WhatsApp खोलें। जानकारी पढ़ें और secure Meta connection शुरू करें। Meta की प्रक्रिया के दौरान Hupera page खुला रखें।",tipEn:"If you are using the Android app, the connection flow may open in your browser. Return to the app after Meta finishes.",tipHi:"Android app से शुरू करने पर connection browser में खुल सकता है। Meta का काम पूरा होने पर app में वापस आएँ।"},
+  {icon:Smartphone,en:"Enter the existing WhatsApp number",hi:"मौजूदा WhatsApp नंबर डालें",bodyEn:"Enter the full business number with country code, for example +91 followed by the mobile number. Check every digit before continuing. Use the same number currently used in WhatsApp Business App.",bodyHi:"पूरा business नंबर country code के साथ डालें, जैसे +91 और उसके बाद मोबाइल नंबर। आगे बढ़ने से पहले सभी अंक जांचें। वही नंबर डालें जो WhatsApp Business App में है।",tipEn:"“New phone number” in a phone-first Meta flow can mean new to the Platform — not a new SIM.",tipHi:"Meta के phone-first flow में “New phone number” का मतलब Platform पर नया हो सकता है — नया SIM नहीं।"},
+  {icon:LockKeyhole,en:"Allow the Meta secure window to open",hi:"Meta की secure window खुलने दें",bodyEn:"On desktop, Meta may open a pop-up or new tab. On mobile, it may open a full-screen page or switch to WhatsApp Business for confirmation. If nothing opens, allow pop-ups and redirects for Hupera and retry.",bodyHi:"Desktop पर Meta popup या नया tab खोल सकता है। Mobile पर full-screen page खुल सकता है या confirmation के लिए WhatsApp Business में जाना पड़ सकता है। कुछ न खुले तो Hupera के pop-ups और redirects allow करके retry करें।",tipEn:"Check that the address belongs to facebook.com or a Meta-owned domain before signing in.",tipHi:"Login से पहले address bar में facebook.com या Meta का official domain जांचें।"},
+  {icon:Facebook,en:"Confirm the Facebook profile shown by Meta",hi:"Meta पर दिख रहा Facebook profile जांचें",bodyEn:"Meta may show the currently signed-in Facebook profile. Confirm it is the client's profile with business admin access. If it is the wrong profile, switch accounts before continuing.",bodyHi:"Meta currently signed-in Facebook profile दिखा सकता है। पुष्टि करें कि यह client का वही profile है जिसके पास business admin access है। गलत profile हो तो आगे बढ़ने से पहले account switch करें।",tipEn:"A Facebook profile and a Meta Business Portfolio are different things. You need the right profile to access the portfolio.",tipHi:"Facebook profile और Meta Business Portfolio अलग चीजें हैं। Portfolio खोलने के लिए सही profile जरूरी है।"},
+  {icon:Building2,en:"Choose the client's Meta Business Portfolio",hi:"Client का Meta Business Portfolio चुनें",bodyEn:"Meta lists business portfolios available to this Facebook profile. Select the portfolio owned by the client’s actual business. Check the business name carefully before selecting it.",bodyHi:"Meta इस Facebook profile से जुड़े Business Portfolios दिखाएगा। Client के असली business के नाम वाला portfolio चुनें। Select करने से पहले business name ध्यान से जांचें।",tipEn:"Do not select Hupera's portfolio or another client's portfolio.",tipHi:"Hupera का portfolio या किसी दूसरे client का portfolio select न करें।"},
+  {icon:Building2,en:"If a portfolio already exists, use it",hi:"Portfolio पहले से है तो उसी का उपयोग करें",bodyEn:"If the client already uses Meta Business Suite / Business Manager, choose that existing portfolio. Do not create another one just because the setup is new.",bodyHi:"अगर client पहले से Meta Business Suite / Business Manager इस्तेमाल करता है, तो वही existing portfolio चुनें। सिर्फ नया setup होने के कारण दूसरा portfolio न बनाएँ।",tipEn:"Ask the client's business administrator to grant the correct Facebook profile Admin or Full Control if the portfolio is missing.",tipHi:"Portfolio नहीं दिख रहा तो client के business administrator से सही Facebook profile को Admin या Full Control दिलवाएँ।"},
+  {icon:Plus,en:"Create a portfolio only if the business has none",hi:"Portfolio नहीं है तभी नया बनाएँ",bodyEn:"Choose Create business portfolio only when the client confirms they do not already have one. Enter the real legal/business name and the client's own business details. The client should own and control this portfolio.",bodyHi:"Create business portfolio तभी चुनें जब client पुष्टि करे कि उसका पहले से portfolio नहीं है। असली legal/business name और client के business details डालें। Portfolio का owner और controller client ही होना चाहिए।",tipEn:"Avoid duplicate portfolios. Business ownership details can be difficult to change later.",tipHi:"Duplicate portfolio न बनाएँ। बाद में business ownership details बदलना मुश्किल हो सकता है।"},
+  {icon:ClipboardCheck,en:"Review business details",hi:"Business details की पुष्टि करें",bodyEn:"Check the business name, country, address, website and other details shown by Meta. Correct genuine mistakes in Meta Business Settings before continuing. Do not enter made-up information.",bodyHi:"Meta पर दिख रहे business name, country, address, website और बाकी details जांचें। कोई असली गलती हो तो आगे बढ़ने से पहले Meta Business Settings में सही करें। गलत या काल्पनिक जानकारी न डालें।",tipEn:"The portfolio should represent the client's real business.",tipHi:"Portfolio client के असली business का प्रतिनिधित्व करना चाहिए।"},
+  {icon:MessageCircle,en:"Select the WhatsApp Business account",hi:"WhatsApp Business account चुनें",bodyEn:"Choose the WhatsApp Business Account (WABA) belonging to the client. If Meta offers account creation because none exists, review the business name and ownership before creating it.",bodyHi:"Client का अपना WhatsApp Business Account (WABA) चुनें। अगर account मौजूद न होने पर Meta नया बनाने का विकल्प दे, तो create करने से पहले business name और ownership जांचें।",tipEn:"Do not choose a WhatsApp account belonging to another business.",tipHi:"किसी दूसरे business का WhatsApp account select न करें।"},
+  {icon:Smartphone,en:"Confirm this is the number used in WhatsApp Business App",hi:"पुष्टि करें कि यही WhatsApp Business App वाला नंबर है",bodyEn:"When Meta asks how the number is currently used, choose the WhatsApp Business App / coexistence path if it is offered and you want to keep using the app. If Meta shows a standard migration or replacement flow instead, stop and verify before proceeding.",bodyHi:"Meta पूछे कि नंबर अभी कहाँ इस्तेमाल हो रहा है, तो अगर WhatsApp Business App / Coexistence विकल्प मिले और आप App चलाते रहना चाहते हैं, वही चुनें। अगर Meta सामान्य migration या replacement flow दिखाए तो रुकें और पुष्टि करें।",tipEn:"Coexistence eligibility is decided by Meta and may vary by account, country and rollout.",tipHi:"Coexistence की eligibility Meta तय करता है और account, country तथा rollout के अनुसार बदल सकती है।"},
+  {icon:QrCode,en:"Follow the phone confirmation or QR step",hi:"फोन confirmation या QR वाला step पूरा करें",bodyEn:"Meta may show a QR code on desktop or ask you to open WhatsApp Business on the primary phone. On desktop, keep the QR visible. On mobile, switch to WhatsApp Business when instructed. The exact handoff depends on Meta's screen.",bodyHi:"Desktop पर Meta QR code दिखा सकता है या मुख्य फोन में WhatsApp Business खोलने को कह सकता है। Desktop पर QR खुला रखें। Mobile पर निर्देश मिलने पर WhatsApp Business में जाएँ। Handoff Meta की screen के अनुसार होगा।",tipEn:"Do not close the browser or Meta window during the handoff.",tipHi:"Handoff के दौरान browser या Meta window बंद न करें।"},
+  {icon:MessageCircle,en:"Tap Connect inside WhatsApp Business",hi:"WhatsApp Business के अंदर Connect दबाएँ",bodyEn:"If the official Facebook Business message or in-app prompt appears, open it and tap Connect / Connect to the Business Platform. Read the explanation before confirming. Only continue if it names the client's number and business.",bodyHi:"अगर Facebook Business का official message या in-app prompt आए, उसे खोलें और Connect / Connect to the Business Platform दबाएँ। Confirm करने से पहले जानकारी पढ़ें। तभी आगे बढ़ें जब उसमें client का नंबर और business सही दिखे।",tipEn:"If no prompt appears, follow the exact retry/help instruction shown by Meta. Do not use an unofficial link.",tipHi:"Prompt न आए तो Meta की official retry/help instruction follow करें। Unofficial link इस्तेमाल न करें।"},
+  {icon:ClipboardCheck,en:"Choose whether to share chat history",hi:"Chat history share करनी है या नहीं, खुद चुनें",bodyEn:"Meta may offer an optional chat-history or contact-sharing choice. The client must decide. Review the scope and choose the option that matches the client's privacy preference. Do not choose on the client's behalf.",bodyHi:"Meta optional chat-history या contact-sharing विकल्प दिखा सकता है। यह फैसला client खुद करे। जानकारी पढ़कर अपनी privacy preference के अनुसार विकल्प चुनें। Client की जगह यह चुनाव न करें।",tipEn:"History sharing is not the same as granting Hupera permission to read unrelated phone data.",tipHi:"History sharing का अर्थ Hupera को फोन का unrelated data access देना नहीं है।"},
+  {icon:ShieldCheck,en:"Review every permission before approving",hi:"Approve करने से पहले हर permission जांचें",bodyEn:"Read the permission screen. Approve only the client's selected business portfolio and the WhatsApp Business Account / phone number needed for the connection. Do not select unrelated Pages, ad accounts, portfolios or assets. Exact labels can differ by Meta configuration.",bodyHi:"Permission screen ध्यान से पढ़ें। केवल client का चुना हुआ Business Portfolio और connection के लिए जरूरी WhatsApp Business Account / phone number approve करें। Unrelated Pages, ad accounts, portfolios या assets select न करें। Meta configuration के अनुसार labels बदल सकते हैं।",tipEn:"If a permission request looks broader than the WhatsApp connection, stop and review it with the business owner.",tipHi:"Permission WhatsApp connection से ज्यादा broad लगे तो रुकें और business owner के साथ जांचें।"},
+  {icon:CheckCircle2,en:"Finish the Meta setup",hi:"Meta setup पूरा करें",bodyEn:"Continue through Meta's final review and click Finish / Confirm / Done when the selected business and number are correct. Wait for Meta's success or completion message before closing the window.",bodyHi:"Meta की final review पूरी करें। Business और नंबर सही हों तभी Finish / Confirm / Done दबाएँ। Window बंद करने से पहले Meta का success या completion message आने दें।",tipEn:"Do not press Back or close the page while Meta is saving the connection.",tipHi:"Meta connection save कर रहा हो तो Back न दबाएँ और page बंद न करें।"},
+  {icon:ArrowRight,en:"Return to Hupera and verify Connected",hi:"Hupera पर लौटें और Connected जांचें",bodyEn:"Return to Hupera. Wait for the integration status to refresh. Confirm that the client's verified business name and WhatsApp number are displayed. If it still says Not connected, use Refresh status or contact Hupera support with the error text — never send passwords or OTPs.",bodyHi:"Hupera पर वापस आएँ। Integration status refresh होने दें। Client का verified business name और WhatsApp नंबर दिखना चाहिए। Not connected रहे तो Refresh status करें या error text के साथ Hupera support से संपर्क करें — password या OTP कभी न भेजें।",tipEn:"A completed Meta popup alone does not prove the Hupera connection is finished; verify the status in the app.",tipHi:"सिर्फ Meta popup पूरा होना Hupera connection पूरा होने का प्रमाण नहीं है; App में status जरूर जांचें।"},
+  {icon:ShieldAlert,en:"Send a safe test and keep your account secure",hi:"सुरक्षित test करें और account सुरक्षित रखें",bodyEn:"Send a test message from a separate customer phone and confirm it reaches the Hupera Inbox. Keep Facebook two-factor authentication enabled. Never share Facebook passwords, login OTPs, WhatsApp verification codes or two-step PINs with anyone.",bodyHi:"किसी दूसरे customer फोन से test message भेजें और देखें कि Hupera Inbox में आता है या नहीं। Facebook two-factor authentication चालू रखें। Facebook password, login OTP, WhatsApp verification code या two-step PIN किसी से share न करें।",tipEn:"You are done when the test message appears in the correct client's Hupera Inbox.",tipHi:"जब test message सही client के Hupera Inbox में दिखे, setup पूरा है।"}
+];
+
+function WhatsAppSetupGuide() {
+  const [step,setStep]=useState(0);
+  const [language,setLanguage]=useState<'en'|'hi'>('en');
+  const [device,setDevice]=useState<'mobile'|'desktop'>('mobile');
+  const item=whatsappGuideSteps[step];
+  const Icon=item.icon;
+  const hi=language==='hi';
+  const openWebSetup=()=>Browser.open({url:'https://hupera-ai.hatchable.site/workspace.html'});
+  return <section className="wa-onboard">
+    <div className="wa-onboard-hero">
+      <div className="wa-onboard-brand"><span><MessageCircle size={20}/></span><div><small>HUPERA AI · WHATSAPP SETUP</small><b>{hi?'आसान कनेक्शन गाइड':'Easy connection guide'}</b></div></div>
+      <span className="wa-onboard-count">{hi?'कुल 18 चरण':'18 simple steps'}</span>
+      <h3>{hi?'अपना मौजूदा WhatsApp Business कनेक्ट करें':'Connect your existing WhatsApp Business'}</h3>
+      <p>{hi?'हर चरण को एक-एक करके पूरा करें। आपको Facebook login, Business Portfolio और सभी जरूरी permissions साफ-साफ समझाए जाएँगे।':'Follow one step at a time. We clearly explain Facebook login, your Business Portfolio, WhatsApp confirmation and every permission.'}</p>
+      <div className="wa-onboard-controls">
+        <div className="wa-segment"><button className={language==='en'?'active':''} onClick={()=>setLanguage('en')}>English</button><button className={language==='hi'?'active':''} onClick={()=>setLanguage('hi')}>हिंदी</button></div>
+        <div className="wa-segment"><button className={device==='mobile'?'active':''} onClick={()=>setDevice('mobile')}><Smartphone size={14}/> Mobile</button><button className={device==='desktop'?'active':''} onClick={()=>setDevice('desktop')}><Monitor size={14}/> Desktop</button></div>
+      </div>
+    </div>
+    <div className="wa-onboard-progress"><div><b>{hi?'चरण':'Step'} {step+1} <span>/ 18</span></b><small>{hi?'लगभग 3–5 मिनट पढ़ने का समय':'A guided walkthrough — take your time'}</small></div><div className="wa-progress-track"><i style={{width:((step+1)/18*100)+'%'}}/></div></div>
+    <div className="wa-step-layout">
+      <aside className="wa-step-index"><b>{hi?'पूरी प्रक्रिया':'Your setup journey'}</b>{whatsappGuideSteps.map((s,i)=><button key={i} className={i===step?'active':i<step?'done':''} onClick={()=>setStep(i)}><span>{i<step?<Check size={13}/>:i+1}</span><small>{hi?s.hi:s.en}</small></button>)}</aside>
+      <article className="wa-step-card">
+        <div className="wa-step-card-top"><span className="wa-step-icon"><Icon size={25}/></span><span>{device==='mobile'?(hi?'मोबाइल स्क्रीन':'MOBILE SCREEN'):(hi?'डेस्कटॉप स्क्रीन':'DESKTOP SCREEN')}</span></div>
+        <small className="wa-step-kicker">{hi?'आपका अगला चरण':'YOUR NEXT STEP'}</small>
+        <h4>{hi?item.hi:item.en}</h4>
+        <p>{hi?item.bodyHi:item.bodyEn}</p>
+        <div className="wa-step-tip"><CircleHelp size={17}/><span><b>{hi?'याद रखें':'Helpful note'}</b>{hi?item.tipHi:item.tipEn}</span></div>
+        {step===2&&<div className="wa-facebook-preview"><Globe2 size={19}/><span><b>{hi?'Facebook पर सुरक्षित login':'Secure Facebook sign-in'}</b><small>facebook.com · {hi?'Client का अपना Admin profile':'Client’s own admin profile'}</small></span><LockKeyhole size={17}/></div>}
+        {step===7&&<div className="wa-portfolio-choice"><div><Building2 size={18}/><span><b>{hi?'पहले से Portfolio है':'Portfolio already exists'}</b><small>{hi?'मौजूदा client portfolio चुनें':'Select the client’s existing portfolio'}</small></span></div><div><Plus size={18}/><span><b>{hi?'Portfolio नहीं है':'No portfolio exists'}</b><small>{hi?'Client के असली business details से बनाएँ':'Create with the client’s real business details'}</small></span></div></div>}
+        {step===15&&<div className="wa-permission-preview"><ShieldCheck size={18}/><span><b>{hi?'केवल जरूरी WhatsApp access':'Only required WhatsApp access'}</b><small>{hi?'सही business portfolio और WhatsApp account ही चुनें।':'Select only the correct business portfolio and WhatsApp account.'}</small></span></div>}
+        <div className="wa-step-actions"><button className="wa-prev" disabled={step===0} onClick={()=>setStep(v=>Math.max(0,v-1))}><ChevronLeft size={17}/>{hi?'पिछला':'Back'}</button><button className="wa-next" onClick={()=>step===17?void openWebSetup():setStep(v=>Math.min(17,v+1))}>{step===17?(hi?'Hupera वेबसाइट खोलें':'Open Hupera website'):hi?'अगला चरण':'Next step'}<ArrowRight size={17}/></button></div>
+      </article>
+    </div>
+    <div className="wa-onboard-safety"><ShieldCheck size={19}/><div><b>{hi?'आपकी सुरक्षा सबसे जरूरी':'Your account stays under your control'}</b><p>{hi?'Facebook login और OTP केवल Meta की official screen पर डालें। Hupera कभी आपका password, OTP या WhatsApp PIN नहीं माँगता।':'Enter Facebook credentials and OTP only on Meta’s official screen. Hupera never asks for your password, login OTP or WhatsApp PIN.'}</p></div></div>
+    <button className="wa-open-web" onClick={()=>void openWebSetup()}><ExternalLink size={16}/>{hi?'Hupera वेबसाइट पर connection शुरू करें':'Continue to connect on Hupera website'}</button>
+  </section>;
+}
+
 function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settingsData,saving,onSave,alertsEnabled,pushPermission,pushError,nativePlatform,paymentData,onRefreshPayment,notify}:{employees:any[];section:string;setSection:(s:string)=>void;onLogout:()=>void;theme:'light'|'dark';toggleTheme:()=>void;enableAlerts:()=>void;settingsData:any;saving:boolean;onSave:(organization:any,preferences:any)=>void;alertsEnabled:boolean;pushPermission:string;pushError:string;nativePlatform:boolean;paymentData:any;onRefreshPayment:(orderId?:string)=>Promise<any>;notify:(message:string)=>void}) {
   const items=[['Business profile','Business details'],['WhatsApp integration','Connected channel status'],['AI Workforce','Configured AI employees'],['Appointment Payment Setup & Deposit Rules','UPI, QR and appointment deposits'],['Payments','Cashfree subscription gateway'],['Team & permissions','Workspace access'],['Notifications','Device alerts and preferences'],['Google Calendar','Calendar connection status']];
   const org=settingsData?.organization||{},prefs=settingsData?.preferences||{},integrations=settingsData?.integrations||{};
@@ -1103,7 +1169,7 @@ function SettingsPage({employees,section,setSection,onLogout,enableAlerts,settin
           {([['name','Business name'],['industry','Industry'],['country','Country'],['timezone','Timezone'],['currency','Currency'],['website','Website'],['description','Business description'],['notification_email','Notification email'],['business_phone','Business phone']] as const).map(([key,label])=><label key={key}>{label}<input value={draft[key]||''} onChange={e=>setDraft((old:any)=>({...old,[key]:e.target.value}))}/></label>)}
           <button className="primary-button" disabled={saving||!settingsData} onClick={()=>onSave(draft,preferences)}>{saving?'Saving…':'Save business profile'}</button>
         </>}
-        {section==='WhatsApp integration'&&<><p>WhatsApp credentials remain protected on the server. This view shows the live connection without exposing access tokens.</p><div className="integration-state"><MessageCircle/><div><b>{status(integrations.whatsapp)}</b><small>{integrations.whatsapp?.verified_name||integrations.whatsapp?.display_phone_number||'No connected WhatsApp sender is available.'}</small></div></div><div className="summary-line"><div><small>Last updated</small><b>{integrations.whatsapp?.updated_at?new Date(integrations.whatsapp.updated_at).toLocaleString('en-IN'):'—'}</b></div></div></>}
+        {section==='WhatsApp integration'&&<><div className="wa-live-status"><div className="wa-live-icon"><MessageCircle size={22}/></div><div><small>WHATSAPP BUSINESS CONNECTION</small><b>{status(integrations.whatsapp)}</b><span>{integrations.whatsapp?.verified_name||integrations.whatsapp?.display_phone_number||'Your business number is not connected yet.'}</span></div><span className={'wa-live-dot '+(String(integrations.whatsapp?.status||'').toLowerCase()==='connected'?'connected':'')}/></div><p className="wa-status-note">Your WhatsApp credentials stay protected on Hupera servers. This screen never displays access tokens.</p><WhatsAppSetupGuide/><div className="summary-line"><div><small>Last updated</small><b>{integrations.whatsapp?.updated_at?new Date(integrations.whatsapp.updated_at).toLocaleString('en-IN'):'—'}</b></div></div></>}
         {section==='AI Workforce'&&<><p>Manage AI employees enabled for this workspace. Status is synced from your organisation.</p>{employees.length?employees.map((employee:any)=><div className="integration-state" key={employee.id}><Bot/><div><b>{employee.name||employee.employee_type||'AI employee'}</b><small>{employee.description||employee.employee_type||'Workspace AI employee'} · {employee.status||'Status unavailable'}</small></div></div>):<div className="empty-block">No AI employees are configured for this workspace yet.</div>}<div className="summary-line"><div><small>AI approval required</small><b>{preferences.ai_approval_required===false?'No':'Yes'}</b></div><input aria-label="AI approval required" type="checkbox" checked={preferences.ai_approval_required!==false} onChange={e=>setPreferences((old:any)=>({...old,ai_approval_required:e.target.checked}))}/></div><button className="primary-button" disabled={saving} onClick={()=>onSave({},preferences)}>Save AI preferences</button></>}
         {section==='Payments'&&<div className="cashfree-payment-panel">
           <div className="cashfree-brand-row"><span className="cashfree-mark"><CreditCard size={20}/></span><div><b>Cashfree Payments</b><small>Secure subscription checkout</small></div><span className="cashfree-secure"><ShieldCheck size={13}/> Secure</span></div>
@@ -1340,118 +1406,23 @@ function App() {
   };
 
   if (checking) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: '#101827',
-        color: '#fff',
-        fontFamily: 'Arial, sans-serif'
-      }}>
-        Checking your Hupera AI session...
-      </div>
-    );
+    return <div className="login-screen"><div className="login-loading-card"><span className="login-logo"><Bot size={28}/></span><div className="login-spinner"/><h2>Preparing your workspace</h2><p>Securely checking your Hupera account…</p></div></div>;
   }
 
-  if (authenticated) {
-    return <WorkspaceApp />;
-  }
+  if (authenticated) return <WorkspaceApp />;
 
-  return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'grid',
-      placeItems: 'center',
-      padding: 20,
-      background: '#101827',
-      fontFamily: 'Arial, sans-serif'
-    }}>
-      <div style={{
-        width: '100%',
-        maxWidth: 420,
-        padding: 30,
-        borderRadius: 18,
-        background: '#1b293c',
-        color: '#fff',
-        boxSizing: 'border-box',
-        border: '1px solid #34445a'
-      }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{
-            width: 54,
-            height: 54,
-            margin: '0 auto 14px',
-            borderRadius: 15,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#315be8',
-            fontSize: 25,
-            fontWeight: 700
-          }}>
-            H
-          </div>
-
-          <h1 style={{ margin: '0 0 8px', fontSize: 27 }}>
-            Hupera AI
-          </h1>
-
-          <p style={{ color: '#aab8cb', margin: 0 }}>
-            Your AI workforce. Always working.
-          </p>
-        </div>
-
-        <h2 style={{ fontSize: 20 }}>Welcome back</h2>
-
-        <p style={{ color: '#aab8cb', lineHeight: 1.5 }}>
-          Sign in securely using your registered Hupera AI account.
-          Your website login will open for verification.
-        </p>
-
-        <button
-          type="button"
-          onClick={handleLogin}
-          disabled={loading}
-          style={{
-            width: '100%',
-            padding: 14,
-            border: 0,
-            borderRadius: 9,
-            background: '#315be8',
-            color: '#fff',
-            fontSize: 15,
-            fontWeight: 700,
-            cursor: 'pointer',
-            opacity: loading ? 0.6 : 1
-          }}
-        >
-          {loading ? 'Opening secure login...' : 'Sign in with Hupera AI'}
-        </button>
-
-        {error && (
-          <p style={{
-            color: '#ff8585',
-            background: '#42232c',
-            padding: 12,
-            borderRadius: 8,
-            fontSize: 14,
-            marginTop: 16
-          }}>
-            {error}
-          </p>
-        )}
-
-        <p style={{
-          textAlign: 'center',
-          color: '#8292a9',
-          fontSize: 12,
-          marginTop: 25
-        }}>
-          Secure Hupera AI account authentication
-        </p>
-      </div>
-    </div>
-  );
+  return <div className="login-screen">
+    <div className="login-orb login-orb-one"/><div className="login-orb login-orb-two"/>
+    <section className="login-card">
+      <div className="login-brand"><span className="login-logo"><Bot size={27}/></span><div><b>Hupera <i>AI</i></b><small>AI WORKFORCE OS</small></div></div>
+      <div className="login-welcome"><span className="login-eyebrow">WELCOME BACK</span><h1>Your business,<br/><em>always in control.</em></h1><p>Sign in to manage conversations, appointments and your AI workforce — all in one place.</p></div>
+      <div className="login-security"><ShieldCheck size={17}/><span><b>Secure sign-in</b><small>We’ll open Hupera’s protected login to verify your account.</small></span></div>
+      <button type="button" className="login-submit" onClick={handleLogin} disabled={loading}>{loading?<><span className="login-button-spinner"/> Opening secure login…</>:<>Continue to sign in <ArrowRight size={18}/></>}</button>
+      {error&&<div className="login-error" role="alert">{error}</div>}
+      <div className="login-foot"><LockKeyhole size={13}/> Your account and business data stay protected.</div>
+    </section>
+    <div className="login-bottom">HUPERA AI <span>·</span> HUMAN-SUPERVISED. ALWAYS ON.</div>
+  </div>;
 }
 
 export default App;
